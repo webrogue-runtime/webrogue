@@ -9,7 +9,7 @@ use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, conf
 
 use crate::{
     android::Signing,
-    aot_artifacts::{AotArtifactType, VulkanPresence},
+    aot_artifacts::{AotArtifactType, GraphicsPresence, VulkanPresence, WebGPUPresence},
     link::link_android,
     utils::copy_dir_recursive,
 };
@@ -31,21 +31,29 @@ pub fn build(
     let vfs = VFS::build_from_path(container_path)?;
     let config = vfs.config().clone();
 
-    let vulkan = if config
-        .vulkan_rendering_requirement()
-        .to_bool_option()
-        .unwrap_or(true)
-    {
-        VulkanPresence::Enabled
-    } else {
-        VulkanPresence::Disabled
+    let graphics = GraphicsPresence {
+        vulkan: if config
+            .vulkan_rendering_requirement()
+            .to_bool_option()
+            .unwrap_or(true)
+        {
+            VulkanPresence::Enabled
+        } else {
+            VulkanPresence::Disabled
+        },
+        webgpu: if config.webgpu_rendering_requirement().to_bool() {
+            WebGPUPresence::Enabled
+        } else {
+            WebGPUPresence::Disabled
+        },
     };
     let gfx_allowed = config.any_rendering_requirement();
 
     let gradle_artifacts_dir = AotArtifactType::AndroidGradle.dir_path()?;
     let mut archs_and_artifacts_dirs = BTreeMap::new();
     for arch in archs {
-        archs_and_artifacts_dirs.insert(*arch, AotArtifactType::Android(*arch, vulkan).dir_path()?);
+        archs_and_artifacts_dirs
+            .insert(*arch, AotArtifactType::Android(*arch, graphics).dir_path()?);
     }
 
     let template_id = std::fs::read(gradle_artifacts_dir.join("template_id"))?;

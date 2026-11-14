@@ -48,3 +48,13 @@ pub mod shadow_blob {
 pub mod virgl {
     pub use webrogue_virgl::{ContextContainer, Renderer, SystemProxy};
 }
+
+#[cfg(feature = "webgpu")]
+pub mod webgpu {
+    pub use wasi_webgpu_wasmtime::{
+        MpscPollNotifier, PollDevicesConfig, WasiWebGpuCtx, WasiWebGpuCtxView, WasiWebGpuOptions,
+        spawn_poll_devices_thread,
+    };
+    pub use wgpu_core::global::Global;
+    pub use wgpu_types::InstanceDescriptor;
+}

@@ -24,8 +24,10 @@ import tree_shake  # noqa: E402
 # (artifact directory suffix, cargo features) per built variant.
 FEATURE_SETS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("nogfx", ()),
-    ("gfx-novulkan", ("gfx",)),
-    ("gfx-vulkan", ("gfx", "vulkan")),
+    ("gfx-novulkan-nowebgpu", ("gfx",)),
+    ("gfx-vulkan-nowebgpu", ("gfx", "vulkan")),
+    ("gfx-novulkan-webgpu", ("gfx", "webgpu")),
+    ("gfx-vulkan-webgpu", ("gfx", "vulkan", "webgpu")),
 )
 
 # Dynamic-linker path per arch, as in the shell scripts' `case "$ARCH"`.

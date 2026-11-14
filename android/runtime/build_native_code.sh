@@ -52,13 +52,23 @@ for TARGET in arm64-v8a x86_64; do
             CARGO_VULKAN_FLAGS=""
         fi
 
-        $STRACE_COMMAND cargo +nightly ndk \
-            -t $TARGET \
-            -o runner/src/main/jniLibs-$VULKAN_TYPE/ \
-            build \
-            --features runner \
-            $CARGO_FLAGS \
-            $CARGO_VULKAN_FLAGS
+        for WEBGPU_TYPE in 'nowebgpu' 'webgpu'
+        do
+            if [ "$WEBGPU_TYPE" = "webgpu" ]; then
+                CARGO_WEBGPU_FLAGS="--features=webgpu"
+            else
+                CARGO_WEBGPU_FLAGS=""
+            fi
+
+            $STRACE_COMMAND cargo +nightly ndk \
+                -t $TARGET \
+                -o runner/src/main/jniLibs-$VULKAN_TYPE-$WEBGPU_TYPE/ \
+                build \
+                --features runner \
+                $CARGO_FLAGS \
+                $CARGO_VULKAN_FLAGS \
+                $CARGO_WEBGPU_FLAGS
+        done
     done
 
     if [ "$BUILD_WEBROGUE_ANDROID_LAUNCHER" = "1" ]; then
@@ -71,7 +81,7 @@ for TARGET in arm64-v8a x86_64; do
             -t $TARGET \
             -o launcher/src/main/jniLibs/ \
             build \
-            --features launcher \
+            --features launcher,webgpu \
             $CARGO_FLAGS \
             $CARGO_VULKAN_FLAGS
 
@@ -83,5 +93,5 @@ for TARGET in arm64-v8a x86_64; do
             $CARGO_FLAGS
     fi
 done
-cp runner/src/main/jniLibs-vulkan/arm64-v8a/libwebrogue.so runner/src/main/jniLibs/arm64-v8a 
-cp runner/src/main/jniLibs-novulkan/x86_64/libwebrogue.so runner/src/main/jniLibs/x86_64
+cp runner/src/main/jniLibs-vulkan-webgpu/arm64-v8a/libwebrogue.so runner/src/main/jniLibs/arm64-v8a 
+cp runner/src/main/jniLibs-novulkan-webgpu/x86_64/libwebrogue.so runner/src/main/jniLibs/x86_64

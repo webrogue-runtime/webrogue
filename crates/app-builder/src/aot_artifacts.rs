@@ -23,17 +23,43 @@ impl VulkanPresence {
     }
 }
 
-pub enum GraphicsPresence {
+#[derive(Clone, Copy)]
+pub enum WebGPUPresence {
     Disabled,
-    Enabled(VulkanPresence),
+    Enabled,
+}
+
+impl WebGPUPresence {
+    fn artifact_str(&self) -> &'static str {
+        match self {
+            WebGPUPresence::Disabled => "nowebgpu",
+            WebGPUPresence::Enabled => "webgpu",
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct GraphicsPresence {
+    pub vulkan: VulkanPresence,
+    pub webgpu: WebGPUPresence,
 }
 
 impl GraphicsPresence {
     fn artifact_str(&self) -> String {
-        match self {
-            GraphicsPresence::Disabled => "nogfx".to_string(),
-            GraphicsPresence::Enabled(vulkan) => format!("gfx-{}", vulkan.artifact_str()),
-        }
+        format!(
+            "{}-{}",
+            self.vulkan.artifact_str(),
+            self.webgpu.artifact_str()
+        )
+    }
+}
+
+fn graphics_presence_option_to_artifact_str(
+    graphics_presence: &Option<GraphicsPresence>,
+) -> String {
+    match graphics_presence {
+        Some(graphics_presence) => format!("gfx-{}", graphics_presence.artifact_str(),),
+        None => "nogfx".to_string(),
     }
 }
 
@@ -51,11 +77,11 @@ impl LinuxArchLibC {
 
 pub enum AotArtifactType {
     LinuxCommon(LinuxArchLibC),
-    Linux(LinuxArchLibC, GraphicsPresence),
+    Linux(LinuxArchLibC, Option<GraphicsPresence>),
     WindowsCommon(WindowsArch),
-    Windows(WindowsArch, GraphicsPresence),
+    Windows(WindowsArch, Option<GraphicsPresence>),
     AndroidGradle,
-    Android(AndroidArch, VulkanPresence),
+    Android(AndroidArch, GraphicsPresence),
     Xcode,
 }
 
@@ -140,18 +166,26 @@ impl AotArtifactType {
             AotArtifactType::LinuxCommon(arch_libc) => {
                 format!("linux-{}", arch_libc.artifact_str())
             }
-            AotArtifactType::Linux(arch_libc, vulkan) => format!(
+            AotArtifactType::Linux(arch_libc, graphics_presence) => format!(
                 "linux-{}-{}",
                 arch_libc.artifact_str(),
-                vulkan.artifact_str()
+                graphics_presence_option_to_artifact_str(graphics_presence)
             ),
             AotArtifactType::WindowsCommon(arch) => format!("windows-{}", arch.artifact_str()),
-            AotArtifactType::Windows(arch, vulkan) => {
-                format!("windows-{}-{}", arch.artifact_str(), vulkan.artifact_str(),)
+            AotArtifactType::Windows(arch, graphics_presence) => {
+                format!(
+                    "windows-{}-{}",
+                    arch.artifact_str(),
+                    graphics_presence_option_to_artifact_str(graphics_presence),
+                )
             }
             AotArtifactType::AndroidGradle => "android-gradle".to_string(),
-            AotArtifactType::Android(arch, vulkan) => {
-                format!("android-{}-{}", arch.artifact_str(), vulkan.artifact_str(),)
+            AotArtifactType::Android(arch, graphics_presence) => {
+                format!(
+                    "android-{}-{}",
+                    arch.artifact_str(),
+                    graphics_presence.artifact_str(),
+                )
             }
             AotArtifactType::Xcode => "xcode".to_string(),
         }

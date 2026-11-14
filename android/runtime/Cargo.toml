@@ -20,6 +20,7 @@ runner = [
     "dep:webrogue-common",
 ]
 vulkan = ["webrogue-gfx-winit/vulkan"]
+webgpu = ["webrogue-wasmtime/webgpu"]
 
 [lib]
 name = "webrogue"

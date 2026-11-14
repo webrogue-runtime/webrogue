@@ -11,6 +11,10 @@ pub use jit::*;
 use wasmtime::component::Component;
 use wasmtime::error::Context;
 use wasmtime_wasi::p3::bindings::Command;
+#[cfg(feature = "webgpu")]
+use webrogue_gfx::webgpu::{
+    Global as WGPUGlobal, InstanceDescriptor as WGPUInstanceDescriptor, WasiWebGpuOptions,
+};
 use webrogue_vfs::VFS;
 
 use crate::state::State;
@@ -83,13 +87,16 @@ async fn run_component(
 ) -> anyhow::Result<()> {
     let wrapp_config = runtime.vfs.config();
 
+    #[cfg(feature = "gfx")]
+    let enable_webgpu = wrapp_config.webgpu_rendering_requirement().to_bool();
+
     let mut linker = wasmtime::component::Linker::new(&engine);
     wasmtime_wasi::p3::add_to_linker(&mut linker)?;
     wasi_clocks::add_to_linker(&mut linker)?;
     if wrapp_config.any_rendering_requirement() {
         #[cfg(feature = "gfx")]
         if runtime.gfx_system.is_some() {
-            webrogue_gfx::add_to_linker(&mut linker)?;
+            webrogue_gfx::add_to_linker(&mut linker, enable_webgpu)?;
         } else {
             anyhow::bail!("Graphics support is required but runtime.gfx_system is not supplied")
         }
@@ -159,6 +166,30 @@ async fn run_component(
         }
     }
 
+    #[cfg(feature = "webgpu")]
+    let (webgpu_instance, webgpu_options, webgpu_poll_notifier) = if enable_webgpu {
+        let webgpu_instance = std::sync::Arc::new(WGPUGlobal::new(
+            "webrogue",
+            WGPUInstanceDescriptor::new_without_display_handle_from_env(),
+            None,
+        ));
+        (
+            Some(webgpu_instance.clone()),
+            Some(WasiWebGpuOptions::default()),
+            Some(
+                webrogue_gfx::webgpu::spawn_poll_devices_thread(
+                    webgpu_instance,
+                    webrogue_gfx::webgpu::PollDevicesConfig {
+                        interval: std::time::Duration::from_nanos(10000),
+                    },
+                )?
+                .0,
+            ),
+        )
+    } else {
+        (None, None, None)
+    };
+
     let state = State {
         #[cfg(feature = "gfx")]
         gfx: runtime.gfx_system,
@@ -166,6 +197,12 @@ async fn run_component(
         resource_table: wasmtime_wasi::ResourceTable::new(),
         vfs: runtime.vfs.clone(),
         wasi_clocks: WasiClocks::new(),
+        #[cfg(feature = "webgpu")]
+        webgpu_instance,
+        #[cfg(feature = "webgpu")]
+        webgpu_options,
+        #[cfg(feature = "webgpu")]
+        webgpu_poll_notifier,
     };
     let mut store = wasmtime::Store::new(&engine, state);
 

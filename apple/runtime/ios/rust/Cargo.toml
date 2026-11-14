@@ -16,6 +16,7 @@ runner = [
     "dep:webrogue-wasmtime",
     "webrogue-wasmtime/aot",
     "webrogue-wasmtime/gfx",
+    "webrogue-wasmtime/webgpu",
     "webrogue-wrapp",
     "webrogue-vfs",
     "webrogue-gfx-winit",

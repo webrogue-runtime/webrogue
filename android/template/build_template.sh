@@ -106,10 +106,13 @@ for TARGET in arm64-v8a x86_64; do
     fi
     for VULKAN_TYPE in 'novulkan' 'vulkan'
     do
-        OUT_PATH=../aot_artifacts/android-${RUST_TARGET}cpu-$VULKAN_TYPE
-        rm -rf $OUT_PATH
-        mkdir -p $OUT_PATH
-        OUT_PATH="$(realpath $OUT_PATH)"
-        cp ./runtime/runner/src/main/jniLibs-$VULKAN_TYPE/$TARGET/libwebrogue.so $OUT_PATH/libwebrogue.so
+        for WEBGPU_TYPE in 'nowebgpu' 'webgpu'
+        do
+            OUT_PATH=../aot_artifacts/android-${RUST_TARGET}cpu-$VULKAN_TYPE-$WEBGPU_TYPE
+            rm -rf $OUT_PATH
+            mkdir -p $OUT_PATH
+            OUT_PATH="$(realpath $OUT_PATH)"
+            cp ./runtime/runner/src/main/jniLibs-$VULKAN_TYPE-$WEBGPU_TYPE/$TARGET/libwebrogue.so $OUT_PATH/libwebrogue.so
+        done
     done
 done
