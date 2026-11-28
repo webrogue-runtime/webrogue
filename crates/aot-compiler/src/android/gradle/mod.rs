@@ -93,25 +93,6 @@ pub fn build(
         "At least one Android architecture is required"
     );
 
-    // let mut skipped_archs = HashSet::new();
-    // skipped_archs.extend(AndroidArch::all().iter().cloned());
-    // for (arch, _) in &archs_and_artifacts_dirs {
-    //     skipped_archs.remove(arch);
-    // }
-
-    // for arch in &skipped_archs {
-    //     let jni_libs_abi_dir = build_dir
-    //         .join("app")
-    //         .join("src")
-    //         .join("main")
-    //         .join("jniLibs")
-    //         .join(arch.abi());
-
-    //     if jni_libs_abi_dir.exists() {
-    //         std::fs::remove_dir_all(&jni_libs_abi_dir)?;
-    //     }
-    // }
-
     let jni_libs_dir = build_dir
         .join("app")
         .join("src")
@@ -207,7 +188,9 @@ fn gradle_build(
     #[cfg(not(target_os = "windows"))]
     let (gradle_shell, gradle_script) = ("sh", "gradlew");
 
-    let debug = matches!(signing, Signing::Unsigned);
+    // let debug = matches!(signing, Signing::Unsigned);
+    let debug = false;
+
     let mut properties_file =
         std::fs::File::create(build_dir.join("app").join("gradle.properties"))?;
     set_gradle_property(
