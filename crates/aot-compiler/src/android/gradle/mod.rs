@@ -188,8 +188,7 @@ fn gradle_build(
     #[cfg(not(target_os = "windows"))]
     let (gradle_shell, gradle_script) = ("sh", "gradlew");
 
-    // let debug = matches!(signing, Signing::Unsigned);
-    let debug = false;
+    let debug = matches!(signing, Signing::Unsigned);
 
     let mut properties_file =
         std::fs::File::create(build_dir.join("app").join("gradle.properties"))?;

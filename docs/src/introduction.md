@@ -26,7 +26,7 @@ It's enough for most applications, but some may want to access more exotic funct
 If you believe that there is something else that Webrogue should provide, feel free to request it in our [Issue tracker](https://github.com/webrogue-runtime/webrogue/issues).
 - Be ready for sandboxing.
 Your application has it's own storage and can't interference with other applications.
-Note that Webrogue is not designed to safely execute untrusted code (yet seem to handle this task successfully in many cases).
+Note that Webrogue is not designed to safely execute untrusted code (yet seems to handle this task successfully in many cases).
 - Have UI.
 Applications build with Webrogue may fail to run if there is no hardware and software support to display something on screen.
 A common example is a Linux machine without X11 and Wayland.

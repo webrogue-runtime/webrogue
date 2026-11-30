@@ -90,7 +90,7 @@ do
         aarch64)
             INTERPRETER_PATH=/lib/ld-linux-aarch64.so.1
             cp $INTERPRETER_PATH "$OUT_DIR"
-            LLD_ARCH_ARGS="-EL -m aarch64linux $OUT_DIR/ld-linux-aarch64.so.1"
+            LLD_ARCH_ARGS="-EL -m aarch64linux $COMMON_OUT_DIR/ld-linux-aarch64.so.1"
             ;;
         *) 
             echo "Unsupported ARCH: $ARCH" >&2
