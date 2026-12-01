@@ -1,4 +1,10 @@
-use std::{fs::File, path::Path};
+use std::{
+    fs::File,
+    num::NonZeroUsize,
+    ops::Add,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 pub(crate) fn run_lld(_args: Vec<String>) -> anyhow::Result<()> {
     #[cfg(feature = "llvm")]
@@ -110,4 +116,46 @@ pub fn copy_dir_recursive(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> std::
         }
     }
     Ok(())
+}
+
+pub fn lock_build_dir(build_dir: Option<&Path>, prefix: &str) -> anyhow::Result<(File, PathBuf)> {
+    let build_dirs = if let Some(build_dir) = build_dir {
+        vec![build_dir.to_path_buf()]
+    } else {
+        let parallelism =
+            std::thread::available_parallelism().unwrap_or(NonZeroUsize::new(1).unwrap());
+        let projects_dir = webrogue_common::cli_dir(true).join("projects");
+        (0..parallelism.get())
+            .map(|i| projects_dir.join(format!("{}_{}", prefix, i)))
+            .collect()
+    };
+
+    let mut sleep_interval = Duration::ZERO;
+
+    loop {
+        for build_dir in &build_dirs {
+            let project_dir = build_dir.join("project");
+            if !project_dir.exists() {
+                std::fs::create_dir_all(&project_dir)?;
+            }
+            let gitignore_path = build_dir.join(".gitignore");
+            if !gitignore_path.exists() {
+                std::fs::write(gitignore_path, "*\n")?;
+            }
+            let wrlock_path = build_dir.join(".wrlock");
+            let wrlock_file = File::create(&wrlock_path)?;
+
+            if wrlock_file.try_lock().is_ok() {
+                return Ok((wrlock_file, project_dir));
+            }
+            if build_dirs.len() == 1 {
+                wrlock_file.lock()?;
+                return Ok((wrlock_file, project_dir));
+            }
+        }
+
+        sleep_interval = sleep_interval.add(Duration::from_secs(1));
+
+        std::thread::sleep(sleep_interval);
+    }
 }

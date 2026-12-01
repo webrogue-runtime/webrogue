@@ -40,7 +40,6 @@ Resulting binary needs only `libc.so.6`, `libm.so.6`, `libpthread.so`, `libdl.so
 ### musl
 
 Webrogue links musl as a shared library, not static, so `libc.so` and `libgcc_s.so.1` must present.
-Note that dependency on `libgcc_s.so.1` excludes Chimera Linux from supported distros, while most musl distros like Alpine Linux are supported.
 
 ## Android
 
@@ -50,12 +49,8 @@ Path to Java may be specified using `--java-home` option or `JAVA_HOME` environm
 
 Android apps are built using:
 ```
-webrogue compile android <WRAPP_PATH> <BUILD_DIR>
+webrogue compile android <WRAPP_PATH> <OUT_APK_PATH>
 ```
-...where `<BUILD_DIR>` is a path where an Android Gradle project will be generated. That path doesn't have to exist before command invocation. Resulting `.apk` file will be placed in `<BUILD_DIR>`.
-
-> [!WARNING]
-> All content in `<BUILD_DIR>` may be deleted without any warning or confirmation. Assume that `rm -rf <BUILD_DIR>` runs automatically.
 
 List of supported ISAs can be specified using `--arch <ARCH_LIST>` option and defaults to `aarch64`.
 

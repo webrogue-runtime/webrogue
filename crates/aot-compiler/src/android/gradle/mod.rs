@@ -1,9 +1,12 @@
 use semver::Version;
-use std::{collections::HashSet, io::Write, path::absolute};
-use webrogue_cli_goodies::{note, step};
+use std::{collections::BTreeMap, io::Write, path::absolute};
+use webrogue_cli_goodies::step;
 use webrogue_vfs::{ArchiveOptions, VFS, archive_to_file, config::Config};
 
-use crate::{android::AndroidArch, aot_artifacts::AotArtifactType, utils::copy_dir_recursive};
+use crate::{
+    aot_artifacts::{AotArtifactType, VulkanPresence},
+    utils::copy_dir_recursive,
+};
 
 mod icons;
 mod types;
@@ -27,14 +30,25 @@ pub fn build(
     build_dir: &std::path::PathBuf,
     archs: &[crate::android::AndroidArch],
     signing: Signing,
-    output: Option<std::path::PathBuf>,
+    output: &std::path::PathBuf,
     cache: Option<&std::path::PathBuf>,
 ) -> anyhow::Result<()> {
-    let artifacts_dir = AotArtifactType::Android.dir_path()?;
     let vfs = VFS::build_from_path(container_path)?;
-
     let config = vfs.config().clone();
-    let template_id = std::fs::read(artifacts_dir.join("template_id"))?;
+
+    let vulkan = if config.vulkan_requirement().to_bool_option().unwrap_or(true) {
+        VulkanPresence::Enabled
+    } else {
+        VulkanPresence::Disabled
+    };
+
+    let common_artifacts_dir = AotArtifactType::AndroidCommon.dir_path()?;
+    let mut archs_and_artifacts_dirs = BTreeMap::new();
+    for arch in archs {
+        archs_and_artifacts_dirs.insert(*arch, AotArtifactType::Android(*arch, vulkan).dir_path()?);
+    }
+
+    let template_id = std::fs::read(common_artifacts_dir.join("template_id"))?;
     let mut old_stamp = read_stamp(build_dir).ok();
 
     if old_stamp.as_ref().map(|stamp| &stamp.template_id) != Some(&template_id) {
@@ -46,7 +60,7 @@ pub fn build(
                 std::fs::remove_dir_all(build_dir)?; // TODO we need to somehow ensure user doesn't removes something important
             }
 
-            copy_dir_recursive(artifacts_dir.join("template"), build_dir)?;
+            copy_dir_recursive(common_artifacts_dir.join("template"), build_dir)?;
             anyhow::Ok(())
         })?;
     }
@@ -78,24 +92,20 @@ pub fn build(
         !archs.is_empty(),
         "At least one Android architecture is required"
     );
-    let mut skipped_archs = HashSet::new();
-    let mut selected_archs = HashSet::new();
-    skipped_archs.extend(AndroidArch::all().iter().cloned());
-    for arch in archs {
-        skipped_archs.remove(arch);
-        selected_archs.insert(*arch);
-    }
 
-    for arch in &skipped_archs {
-        let jni_libs_abi_dir = build_dir
-            .join("app")
-            .join("src")
-            .join("main")
-            .join("jniLibs")
-            .join(arch.abi());
+    let jni_libs_dir = build_dir
+        .join("app")
+        .join("src")
+        .join("main")
+        .join("jniLibs");
+    std::fs::create_dir_all(&jni_libs_dir)?;
 
-        if jni_libs_abi_dir.exists() {
-            std::fs::remove_dir_all(&jni_libs_abi_dir)?;
+    for entry in std::fs::read_dir(&jni_libs_dir)? {
+        let entry = entry?;
+        let abi = entry.file_name();
+        let abi = abi.to_str();
+        if !archs.iter().any(|arch| abi == Some(arch.abi())) {
+            std::fs::remove_dir_all(entry.path())?;
         }
     }
 
@@ -103,15 +113,10 @@ pub fn build(
         crate::compile::process_wasm(container_path, build_dir)
     })?;
 
-    for arch in &selected_archs {
+    for (arch, artifacts_dir) in &archs_and_artifacts_dirs {
         let object_file = crate::utils::TemporaryFile::new(build_dir)?;
 
-        let jni_libs_abi_dir = build_dir
-            .join("app")
-            .join("src")
-            .join("main")
-            .join("jniLibs")
-            .join(arch.abi());
+        let jni_libs_abi_dir = jni_libs_dir.join(arch.abi());
 
         std::fs::create_dir_all(&jni_libs_abi_dir)?;
 
@@ -121,17 +126,7 @@ pub fn build(
             step(
                 format!("Extracting runtime library for {}", arch.abi()),
                 || {
-                    std::fs::copy(
-                        artifacts_dir
-                            .join("template")
-                            .join("app")
-                            .join("src")
-                            .join("main")
-                            .join("jniLibs")
-                            .join(arch.abi())
-                            .join("libwebrogue.so"),
-                        &runtime_lib_path,
-                    )?;
+                    std::fs::copy(artifacts_dir.join("libwebrogue.so"), &runtime_lib_path)?;
                     anyhow::Ok(())
                 },
             )?;
@@ -143,7 +138,6 @@ pub fn build(
                 object_file.path(),
                 arch.target(),
                 cache,
-                true,
                 true,
             )
         })?;
@@ -157,23 +151,7 @@ pub fn build(
         })?;
     }
 
-    let jni_libs_dir = build_dir
-        .join("app")
-        .join("src")
-        .join("main")
-        .join("jniLibs");
-    for entry in std::fs::read_dir(&jni_libs_dir)? {
-        let entry = entry?;
-        let abi = entry.file_name();
-        if !selected_archs
-            .iter()
-            .any(|arch| abi.to_str() == Some(arch.abi()))
-        {
-            std::fs::remove_dir_all(entry.path())?;
-        }
-    }
-
-    let copied_apk_dir = step("Building Android project".to_owned(), || {
+    step("Building Android Gradle project".to_owned(), || {
         gradle_build(
             sdk_env,
             java_home_env,
@@ -184,7 +162,6 @@ pub fn build(
             version,
         )
     })?;
-    note(&format!("APK saved to {}", copied_apk_dir.display()));
 
     let new_stamp = types::Stamp {
         template_id,
@@ -201,16 +178,17 @@ fn gradle_build(
     java_home_env: Option<&std::path::PathBuf>,
     build_dir: &std::path::PathBuf,
     signing: Signing,
-    output: Option<std::path::PathBuf>,
+    output: &std::path::PathBuf,
     config: Config,
     version: Version,
-) -> anyhow::Result<std::path::PathBuf> {
+) -> anyhow::Result<()> {
     #[cfg(target_os = "windows")]
     let (gradle_shell, gradle_script) = ("cmd", "gradlew.bat");
     #[cfg(not(target_os = "windows"))]
     let (gradle_shell, gradle_script) = ("sh", "gradlew");
 
     let debug = matches!(signing, Signing::Unsigned);
+
     let mut properties_file =
         std::fs::File::create(build_dir.join("app").join("gradle.properties"))?;
     set_gradle_property(
@@ -313,19 +291,8 @@ fn gradle_build(
         }
     };
 
-    let output_apk_filename = "output.apk";
-
-    let copied_apk_dir = if let Some(output) = output {
-        if output.is_dir() {
-            output.join(output_apk_filename)
-        } else {
-            output
-        }
-    } else {
-        build_dir.join(output_apk_filename)
-    };
-    std::fs::rename(gradle_apk_path, &copied_apk_dir)?;
-    anyhow::Ok(copied_apk_dir)
+    std::fs::copy(&gradle_apk_path, output)?;
+    Ok(())
 }
 
 fn read_stamp(build_dir: &std::path::Path) -> anyhow::Result<types::Stamp> {

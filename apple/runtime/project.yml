@@ -35,143 +35,143 @@ targets:
     type: library.static
     platform: [macOS, iOS]
     sources:
-    - ../../crates/virgl-lib/webrogue_virgl_impl.c
-    - ../../external/virglrenderer/src/virglrenderer.c
-    - ../../external/virglrenderer/src/virgl_fence.c
-    - ../../external/virglrenderer/src/virgl_util.c
-    - ../../external/virglrenderer/src/virgl_context.c
-    - ../../external/virglrenderer/src/virgl_resource.c
-    - ../../external/virglrenderer/src/venus/vkr_allocator.c
-    - ../../external/virglrenderer/src/mesa/util/hash_table.c
-    - ../../external/virglrenderer/src/mesa/util/ralloc.c
-    - ../../external/virglrenderer/src/mesa/util/os_file.c
-    - ../../external/virglrenderer/src/mesa/util/u_debug.c
-    - ../../external/virglrenderer/src/mesa/util/os_misc.c
-    - ../../external/virglrenderer/src/mesa/util/anon_file.c
-    - ../../external/virglrenderer/src/gallium/auxiliary/util/u_hash_table.c
-    - ../../external/virglrenderer/src/gallium/auxiliary/util/u_debug_describe.c
-    - ../../external/virglrenderer/src/gallium/auxiliary/util/u_texture.c
-    - ../../external/virglrenderer/src/gallium/auxiliary/util/u_format.c
-    - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_info.c
-    - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_scan.c
-    - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_dump.c
-    - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_strings.c
-    - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_text.c
-    - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_util.c
-    - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_parse.c
-    - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_sanity.c
-    - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_build.c
-    - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_iterate.c
-    - ../../external/virglrenderer/src/gallium/auxiliary/cso_cache/cso_hash.c
-    - ../../external/virglrenderer/src/gallium/auxiliary/cso_cache/cso_cache.c
-    - ../../external/virglrenderer/gen/u_format_table.c
-    - ../../external/virglrenderer/src/vrend/vrend_blitter.c
-    - ../../external/virglrenderer/src/vrend/vrend_formats.c
-    - ../../external/virglrenderer/src/vrend/vrend_tweaks.c
-    - ../../external/virglrenderer/src/vrend/vrend_debug.c
-    - ../../external/virglrenderer/src/vrend/vrend_object.c
-    - ../../external/virglrenderer/src/vrend/vrend_decode.c
-    - ../../external/virglrenderer/src/vrend/vrend_shader.c
-    - ../../external/virglrenderer/src/vrend/iov.c
-    - ../../external/virglrenderer/src/vrend/vrend_renderer.c
-    - ../../external/virglrenderer/src/vrend/vrend_winsys.c
-    - ../../external/virglrenderer/src/venus/vkr_renderer.c
-    - ../../external/virglrenderer/src/venus/vkr_buffer.c
-    - ../../external/virglrenderer/src/venus/vkr_common.c
-    - ../../external/virglrenderer/src/venus/vkr_context.c
-    - ../../external/virglrenderer/src/venus/vkr_command_buffer.c
-    - ../../external/virglrenderer/src/venus/vkr_cs.c
-    - ../../external/virglrenderer/src/venus/vkr_instance.c
-    - ../../external/virglrenderer/src/venus/vkr_device.c
-    - ../../external/virglrenderer/src/venus/vkr_transport.c
-    - ../../external/virglrenderer/src/venus/vkr_ring.c
-    - ../../external/virglrenderer/src/venus/vkr_physical_device.c
-    - ../../external/virglrenderer/src/venus/vkr_image.c
-    - ../../external/virglrenderer/src/venus/vkr_library.c
-    - ../../external/virglrenderer/src/venus/vkr_descriptor_heap.c
-    - ../../external/virglrenderer/src/venus/vkr_queue.c
-    - ../../external/virglrenderer/src/venus/vkr_query_pool.c
-    - ../../external/virglrenderer/src/venus/vkr_descriptor_set.c
-    - ../../external/virglrenderer/src/venus/vkr_pipeline.c
-    - ../../external/virglrenderer/src/venus/vkr_acceleration_structure.c
-    - ../../external/virglrenderer/src/venus/vkr_render_pass.c
-    - ../../external/virglrenderer/src/venus/vkr_device_memory.c
-    - ../../external/virglrenderer/src/venus/vkr_host_copy.c
-    - ../../external/virglrenderer/src/venus/vkr_webrogue.c
-    - ../../external/virglrenderer/src/proxy/proxy_renderer.c
-    - ../../external/virglrenderer/src/proxy/proxy_server.c
-    - ../../external/virglrenderer/src/proxy/proxy_client.c
-    - ../../external/virglrenderer/src/proxy/proxy_context.c
-    - ../../external/virglrenderer/src/proxy/proxy_socket.c
-    - ../../external/virglrenderer/src/proxy/proxy_common.c
-    - ../../external/virglrenderer/server/render_server.c
-    - ../../external/virglrenderer/server/render_client.c
-    - ../../external/virglrenderer/server/render_context.c
-    - ../../external/virglrenderer/server/render_socket.c
-    - ../../external/virglrenderer/server/render_worker.c
-    - ../../external/virglrenderer/server/render_state.c
-    - ../../external/virglrenderer/server/render_common.c
+      - ../../crates/virgl/webrogue_virgl_impl.c
+      - ../../external/virglrenderer/src/virglrenderer.c
+      - ../../external/virglrenderer/src/virgl_fence.c
+      - ../../external/virglrenderer/src/virgl_util.c
+      - ../../external/virglrenderer/src/virgl_context.c
+      - ../../external/virglrenderer/src/virgl_resource.c
+      - ../../external/virglrenderer/src/venus/vkr_allocator.c
+      - ../../external/virglrenderer/src/mesa/util/hash_table.c
+      - ../../external/virglrenderer/src/mesa/util/ralloc.c
+      - ../../external/virglrenderer/src/mesa/util/os_file.c
+      - ../../external/virglrenderer/src/mesa/util/u_debug.c
+      - ../../external/virglrenderer/src/mesa/util/os_misc.c
+      - ../../external/virglrenderer/src/mesa/util/anon_file.c
+      - ../../external/virglrenderer/src/gallium/auxiliary/util/u_hash_table.c
+      - ../../external/virglrenderer/src/gallium/auxiliary/util/u_debug_describe.c
+      - ../../external/virglrenderer/src/gallium/auxiliary/util/u_texture.c
+      - ../../external/virglrenderer/src/gallium/auxiliary/util/u_format.c
+      - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_info.c
+      - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_scan.c
+      - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_dump.c
+      - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_strings.c
+      - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_text.c
+      - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_util.c
+      - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_parse.c
+      - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_sanity.c
+      - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_build.c
+      - ../../external/virglrenderer/src/gallium/auxiliary/tgsi/tgsi_iterate.c
+      - ../../external/virglrenderer/src/gallium/auxiliary/cso_cache/cso_hash.c
+      - ../../external/virglrenderer/src/gallium/auxiliary/cso_cache/cso_cache.c
+      - ../../external/virglrenderer/gen/u_format_table.c
+      - ../../external/virglrenderer/src/vrend/vrend_blitter.c
+      - ../../external/virglrenderer/src/vrend/vrend_formats.c
+      - ../../external/virglrenderer/src/vrend/vrend_tweaks.c
+      - ../../external/virglrenderer/src/vrend/vrend_debug.c
+      - ../../external/virglrenderer/src/vrend/vrend_object.c
+      - ../../external/virglrenderer/src/vrend/vrend_decode.c
+      - ../../external/virglrenderer/src/vrend/vrend_shader.c
+      - ../../external/virglrenderer/src/vrend/iov.c
+      - ../../external/virglrenderer/src/vrend/vrend_renderer.c
+      - ../../external/virglrenderer/src/vrend/vrend_winsys.c
+      - ../../external/virglrenderer/src/venus/vkr_renderer.c
+      - ../../external/virglrenderer/src/venus/vkr_buffer.c
+      - ../../external/virglrenderer/src/venus/vkr_common.c
+      - ../../external/virglrenderer/src/venus/vkr_context.c
+      - ../../external/virglrenderer/src/venus/vkr_command_buffer.c
+      - ../../external/virglrenderer/src/venus/vkr_cs.c
+      - ../../external/virglrenderer/src/venus/vkr_instance.c
+      - ../../external/virglrenderer/src/venus/vkr_device.c
+      - ../../external/virglrenderer/src/venus/vkr_transport.c
+      - ../../external/virglrenderer/src/venus/vkr_ring.c
+      - ../../external/virglrenderer/src/venus/vkr_physical_device.c
+      - ../../external/virglrenderer/src/venus/vkr_image.c
+      - ../../external/virglrenderer/src/venus/vkr_library.c
+      - ../../external/virglrenderer/src/venus/vkr_descriptor_heap.c
+      - ../../external/virglrenderer/src/venus/vkr_queue.c
+      - ../../external/virglrenderer/src/venus/vkr_query_pool.c
+      - ../../external/virglrenderer/src/venus/vkr_descriptor_set.c
+      - ../../external/virglrenderer/src/venus/vkr_pipeline.c
+      - ../../external/virglrenderer/src/venus/vkr_acceleration_structure.c
+      - ../../external/virglrenderer/src/venus/vkr_render_pass.c
+      - ../../external/virglrenderer/src/venus/vkr_device_memory.c
+      - ../../external/virglrenderer/src/venus/vkr_host_copy.c
+      - ../../external/virglrenderer/src/venus/vkr_webrogue.c
+      - ../../external/virglrenderer/src/proxy/proxy_renderer.c
+      - ../../external/virglrenderer/src/proxy/proxy_server.c
+      - ../../external/virglrenderer/src/proxy/proxy_client.c
+      - ../../external/virglrenderer/src/proxy/proxy_context.c
+      - ../../external/virglrenderer/src/proxy/proxy_socket.c
+      - ../../external/virglrenderer/src/proxy/proxy_common.c
+      - ../../external/virglrenderer/server/render_server.c
+      - ../../external/virglrenderer/server/render_client.c
+      - ../../external/virglrenderer/server/render_context.c
+      - ../../external/virglrenderer/server/render_socket.c
+      - ../../external/virglrenderer/server/render_worker.c
+      - ../../external/virglrenderer/server/render_state.c
+      - ../../external/virglrenderer/server/render_common.c
     settings:
       base:
         HEADER_SEARCH_PATHS:
-        - "$(SRCROOT)/virgl"
-        - "$(SRCROOT)/../../crates/virgl-lib"
-        - "$(SRCROOT)/../../external/virglrenderer"
-        - "$(SRCROOT)/../../external/virglrenderer/gen"
-        - "$(SRCROOT)/../../external/virglrenderer/src"
-        - "$(SRCROOT)/../../external/virglrenderer/src/venus"
-        - "$(SRCROOT)/../../external/virglrenderer/src/drm"
-        - "$(SRCROOT)/../../external/virglrenderer/src/drm/drm-uapi"
-        - "$(SRCROOT)/../../external/virglrenderer/src/gallium/include"
-        - "$(SRCROOT)/../../external/virglrenderer/src/gallium/auxiliary"
-        - "$(SRCROOT)/../../external/virglrenderer/src/gallium/auxiliary/util"
-        - "$(SRCROOT)/../../external/virglrenderer/src/mesa"
-        - "$(SRCROOT)/../../external/virglrenderer/src/mesa/pipe"
-        - "$(SRCROOT)/../../external/virglrenderer/src/mesa/compat"
-        - "$(SRCROOT)/../../external/virglrenderer/src/mesa/util"
+          - "$(SRCROOT)/virgl"
+          - "$(SRCROOT)/../../crates/virgl"
+          - "$(SRCROOT)/../../external/virglrenderer"
+          - "$(SRCROOT)/../../external/virglrenderer/gen"
+          - "$(SRCROOT)/../../external/virglrenderer/src"
+          - "$(SRCROOT)/../../external/virglrenderer/src/venus"
+          - "$(SRCROOT)/../../external/virglrenderer/src/drm"
+          - "$(SRCROOT)/../../external/virglrenderer/src/drm/drm-uapi"
+          - "$(SRCROOT)/../../external/virglrenderer/src/gallium/include"
+          - "$(SRCROOT)/../../external/virglrenderer/src/gallium/auxiliary"
+          - "$(SRCROOT)/../../external/virglrenderer/src/gallium/auxiliary/util"
+          - "$(SRCROOT)/../../external/virglrenderer/src/mesa"
+          - "$(SRCROOT)/../../external/virglrenderer/src/mesa/pipe"
+          - "$(SRCROOT)/../../external/virglrenderer/src/mesa/compat"
+          - "$(SRCROOT)/../../external/virglrenderer/src/mesa/util"
         CLANG_C_LANGUAGE_STANDARD: "gnu11"
         GCC_PREPROCESSOR_DEFINITIONS:
-        - "HAVE_CONFIG_H=1"
-        - "VK_USE_PLATFORM_WEBROGUE=1"
-        - "VK_USE_PLATFORM_METAL_EXT=1"
-        - "VK_ENABLE_BETA_EXTENSIONS=1"
+          - "HAVE_CONFIG_H=1"
+          - "VK_USE_PLATFORM_WEBROGUE=1"
+          - "VK_USE_PLATFORM_METAL_EXT=1"
+          - "VK_ENABLE_BETA_EXTENSIONS=1"
         OTHER_CFLAGS:
-        - "$(inherited)"
-        - "-imacros$(SRCROOT)/virgl/config.h"
-        - "-Wno-unused-parameter"
-        - "-Wno-attributes"
+          - "$(inherited)"
+          - "-imacros$(SRCROOT)/virgl/config.h"
+          - "-Wno-unused-parameter"
+          - "-Wno-attributes"
   VirGLStub:
     type: library.static
     platform: [macOS, iOS]
     sources:
-    - ../../crates/virgl-lib/webrogue_virgl_stub.c
+      - ../../crates/virgl/webrogue_virgl_stub.c
     settings:
       base:
         HEADER_SEARCH_PATHS:
-        - "$(SRCROOT)/virgl"
-        - "$(SRCROOT)/../../external/virglrenderer"
-        - "$(SRCROOT)/../../external/virglrenderer/src"
-        - "$(SRCROOT)/../../external/virglrenderer/src/venus"
-        - "$(SRCROOT)/../../external/virglrenderer/src/drm"
-        - "$(SRCROOT)/../../external/virglrenderer/src/drm/drm-uapi"
-        - "$(SRCROOT)/../../external/virglrenderer/src/gallium/include"
-        - "$(SRCROOT)/../../external/virglrenderer/src/gallium/auxiliary"
-        - "$(SRCROOT)/../../external/virglrenderer/src/gallium/auxiliary/util"
-        - "$(SRCROOT)/../../external/virglrenderer/src/mesa"
-        - "$(SRCROOT)/../../external/virglrenderer/src/mesa/pipe"
-        - "$(SRCROOT)/../../external/virglrenderer/src/mesa/compat"
-        - "$(SRCROOT)/../../external/virglrenderer/src/mesa/util"
+          - "$(SRCROOT)/virgl"
+          - "$(SRCROOT)/../../external/virglrenderer"
+          - "$(SRCROOT)/../../external/virglrenderer/src"
+          - "$(SRCROOT)/../../external/virglrenderer/src/venus"
+          - "$(SRCROOT)/../../external/virglrenderer/src/drm"
+          - "$(SRCROOT)/../../external/virglrenderer/src/drm/drm-uapi"
+          - "$(SRCROOT)/../../external/virglrenderer/src/gallium/include"
+          - "$(SRCROOT)/../../external/virglrenderer/src/gallium/auxiliary"
+          - "$(SRCROOT)/../../external/virglrenderer/src/gallium/auxiliary/util"
+          - "$(SRCROOT)/../../external/virglrenderer/src/mesa"
+          - "$(SRCROOT)/../../external/virglrenderer/src/mesa/pipe"
+          - "$(SRCROOT)/../../external/virglrenderer/src/mesa/compat"
+          - "$(SRCROOT)/../../external/virglrenderer/src/mesa/util"
         CLANG_C_LANGUAGE_STANDARD: "gnu11"
         GCC_PREPROCESSOR_DEFINITIONS:
-        - "HAVE_CONFIG_H=1"
+          - "HAVE_CONFIG_H=1"
         OTHER_CFLAGS:
-        - "$(inherited)"
-        - "-imacros$(SRCROOT)/virgl/config.h"
+          - "$(inherited)"
+          - "-imacros$(SRCROOT)/virgl/config.h"
   Launcher:
     type: application
     platform: macOS
     sources:
-    - macos/launcher
+      - macos/launcher
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: macos/launcher/launcher.entitlements
@@ -182,16 +182,16 @@ targets:
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         ENABLE_PREVIEWS: true
     dependencies:
-    - target: Runtime
-      embed: true
-      codeSign: true
-      copy:
-        destination: executables
-    - bundle: libMoltenVK.dylib
-      embed: true
-      codeSign: true
+      - target: Runtime
+        embed: true
+        codeSign: true
+        copy:
+          destination: executables
+      - bundle: libMoltenVK.dylib
+        embed: true
+        codeSign: true
     preBuildScripts:
-      - script: "cp \"${SRCROOT}/external/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib\" \"${BUILT_PRODUCTS_DIR}/libMoltenVK.dylib\""
+      - script: 'cp "${SRCROOT}/external/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib" "${BUILT_PRODUCTS_DIR}/libMoltenVK.dylib"'
         name: Download MoltenVK for macOS
         inputFiles:
           - ${SRCROOT}/external/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib
@@ -201,7 +201,7 @@ targets:
     type: tool
     platform: macOS
     sources:
-    - macos/runtime
+      - macos/runtime
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: macos/runtime/runtime.entitlements
@@ -211,27 +211,27 @@ targets:
         LIBRARY_SEARCH_PATHS: "$(BUILD_DIR)/rust_artifacts/runtime/$(CONFIGURATION)/$(PLATFORM_NAME)"
         ENABLE_HARDENED_RUNTIME: true
     dependencies:
-    - target: Cargo_macos_runtime
-    - target: VirGLImpl_macOS
-    - sdk: Quartz.framework
-    - sdk: Metal.framework
-    - sdk: IOKit.framework
-    - sdk: GameController.framework
-    - sdk: ForceFeedback.framework
-    - sdk: CoreVideo.framework
-    - sdk: CoreHaptics.framework
-    - sdk: CoreFoundation.framework
-    - sdk: CoreAudio.framework
-    - sdk: Cocoa.framework
-    - sdk: Carbon.framework
-    - sdk: AudioToolbox.framework
-    - sdk: libc++.tbd
-    - sdk: libc++abi.tbd
+      - target: Cargo_macos_runtime
+      - target: VirGLImpl_macOS
+      - sdk: Quartz.framework
+      - sdk: Metal.framework
+      - sdk: IOKit.framework
+      - sdk: GameController.framework
+      - sdk: ForceFeedback.framework
+      - sdk: CoreVideo.framework
+      - sdk: CoreHaptics.framework
+      - sdk: CoreFoundation.framework
+      - sdk: CoreAudio.framework
+      - sdk: Cocoa.framework
+      - sdk: Carbon.framework
+      - sdk: AudioToolbox.framework
+      - sdk: libc++.tbd
+      - sdk: libc++abi.tbd
   runnerlib:
     type: library.static
     platform: iOS
     sources:
-    - ios/runnerlib 
+      - ios/runnerlib
     settings:
       base:
         PRODUCT_NAME: runnerlib
@@ -239,7 +239,7 @@ targets:
     type: application
     platform: iOS
     sources:
-    - ios/launcher
+      - ios/launcher
     settings:
       base:
         INFOPLIST_FILE: ios/launcher/Info.plist
@@ -255,35 +255,35 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: true
         INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen.storyboard
     dependencies:
-    - target: Cargo_iOS_launcher
-    - target: VirGLImpl_iOS
-    # SDL deps
-    - sdk: UIKit.framework
-    - sdk: QuartzCore.framework
-    - sdk: Metal.framework
-    - sdk: IOKit.framework
-    - sdk: GameController.framework
-    - sdk: CoreVideo.framework
-    - sdk: CoreMotion.framework
-    - sdk: CoreHaptics.framework
-    - sdk: CoreGraphics.framework
-    - sdk: CoreFoundation.framework
-    - sdk: CoreBluetooth.framework
-    - sdk: CoreAudio.framework
-    - sdk: AVFoundation.framework
-    - sdk: AudioToolbox.framework
+      - target: Cargo_iOS_launcher
+      - target: VirGLImpl_iOS
+      # SDL deps
+      - sdk: UIKit.framework
+      - sdk: QuartzCore.framework
+      - sdk: Metal.framework
+      - sdk: IOKit.framework
+      - sdk: GameController.framework
+      - sdk: CoreVideo.framework
+      - sdk: CoreMotion.framework
+      - sdk: CoreHaptics.framework
+      - sdk: CoreGraphics.framework
+      - sdk: CoreFoundation.framework
+      - sdk: CoreBluetooth.framework
+      - sdk: CoreAudio.framework
+      - sdk: AVFoundation.framework
+      - sdk: AudioToolbox.framework
 
-    # Wry deps
-    - sdk: WebKit.framework
-    # MoltenVK
-    - framework: external/MoltenVK/MoltenVK/static/MoltenVK.xcframework
+      # Wry deps
+      - sdk: WebKit.framework
+      # MoltenVK
+      - framework: external/MoltenVK/MoltenVK/static/MoltenVK.xcframework
   Runner_iOS:
     type: application
     platform: iOS
     sources:
-    - path: ios/runner
-      excludes:
-      - "aot.*.*.o"
+      - path: ios/runner
+        excludes:
+          - "aot.*.*.o"
     settings:
       base:
         INFOPLIST_FILE: ios/runner/Info.plist
@@ -291,8 +291,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.webrogue-runtime.WebrogueRunner
         PRODUCT_NAME: Webrogue Runner
         OTHER_LDFLAGS:
-        - "-lwebrogue_ios"
-        - "$(BUILD_DIR)/rust_artifacts/ios_runner/$(CONFIGURATION)/$(PLATFORM_NAME)/aot_lipo.o"
+          - "-lwebrogue_ios"
+          - "$(BUILD_DIR)/rust_artifacts/ios_runner/$(CONFIGURATION)/$(PLATFORM_NAME)/aot_lipo.o"
         LIBRARY_SEARCH_PATHS: "$(BUILD_DIR)/rust_artifacts/ios_runner/$(CONFIGURATION)/$(PLATFORM_NAME)"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait"
@@ -301,34 +301,34 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: true
         INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen.storyboard
     dependencies:
-    - target: Cargo_iOS_runner
-    - target: runnerlib
-    - target: VirGLImpl_iOS
-    - sdk: UIKit.framework
-    - sdk: QuartzCore.framework
-    - sdk: Metal.framework
-    - sdk: IOKit.framework
-    - sdk: GameController.framework
-    - sdk: CoreVideo.framework
-    - sdk: CoreMotion.framework
-    - sdk: CoreHaptics.framework
-    - sdk: CoreGraphics.framework
-    - sdk: CoreFoundation.framework
-    - sdk: CoreBluetooth.framework
-    - sdk: CoreAudio.framework
-    - sdk: AVFoundation.framework
-    - sdk: AudioToolbox.framework
-    - sdk: IOSurface.framework
-    - framework: external/MoltenVK/RepackedVK.xcframework
-    - sdk: libc++.tbd
-    - sdk: libc++abi.tbd
+      - target: Cargo_iOS_runner
+      - target: runnerlib
+      - target: VirGLImpl_iOS
+      - sdk: UIKit.framework
+      - sdk: QuartzCore.framework
+      - sdk: Metal.framework
+      - sdk: IOKit.framework
+      - sdk: GameController.framework
+      - sdk: CoreVideo.framework
+      - sdk: CoreMotion.framework
+      - sdk: CoreHaptics.framework
+      - sdk: CoreGraphics.framework
+      - sdk: CoreFoundation.framework
+      - sdk: CoreBluetooth.framework
+      - sdk: CoreAudio.framework
+      - sdk: AVFoundation.framework
+      - sdk: AudioToolbox.framework
+      - sdk: IOSurface.framework
+      - framework: external/MoltenVK/RepackedVK.xcframework
+      - sdk: libc++.tbd
+      - sdk: libc++abi.tbd
     preBuildScripts:
       - script: "sh ${SRCROOT}/scripts/lipo_object_combiner.sh ${SRCROOT}/ios/runner ${BUILD_DIR}/rust_artifacts/ios_runner/${CONFIGURATION}/${PLATFORM_NAME}/aot_lipo.o"
         name: Combine object to lipo
         inputFiles:
           - ${SRCROOT}/ios/runner/aot.x86_64.iphonesimulator.o
           - ${SRCROOT}/ios/runner/aot.arm64.iphonesimulator.o
-          - ${SRCROOT}/ios/runner/aot.arm64.iphoneos.o 
+          - ${SRCROOT}/ios/runner/aot.arm64.iphoneos.o
           - ${SRCROOT}/scripts/lipo_object_combiner.sh
         outputFiles:
           - ${BUILD_DIR}/rust_artifacts/ios_runner/${CONFIGURATION}/${PLATFORM_NAME}/aot_lipo.o
@@ -365,9 +365,9 @@ targets:
     type: application
     platform: macOS
     sources:
-    - path: macos/runner
-      excludes:
-      - "aot.*.*.o"
+      - path: macos/runner
+        excludes:
+          - "aot.*.*.o"
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: macos/runner/runner.entitlements
@@ -375,30 +375,30 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.webrogue-runtime.WebrogueLauncher.Runner
         PRODUCT_NAME: webrogue_runner
         OTHER_LDFLAGS:
-        - "-lwebrogue_macos"
-        - "$(BUILD_DIR)/rust_artifacts/runner/$(CONFIGURATION)/$(PLATFORM_NAME)/aot_lipo.o"
+          - "-lwebrogue_macos"
+          - "$(BUILD_DIR)/rust_artifacts/runner/$(CONFIGURATION)/$(PLATFORM_NAME)/aot_lipo.o"
         LIBRARY_SEARCH_PATHS: "$(BUILD_DIR)/rust_artifacts/runner/$(CONFIGURATION)/$(PLATFORM_NAME)"
         ENABLE_HARDENED_RUNTIME: true
     dependencies:
-    - target: Cargo_macos_runner
-    - target: VirGLImpl_macOS
-    - sdk: Quartz.framework
-    - sdk: Metal.framework
-    - sdk: IOKit.framework
-    - sdk: GameController.framework
-    - sdk: ForceFeedback.framework
-    - sdk: CoreVideo.framework
-    - sdk: CoreHaptics.framework
-    - sdk: CoreFoundation.framework
-    - sdk: CoreAudio.framework
-    - sdk: Cocoa.framework
-    - sdk: Carbon.framework
-    - sdk: AudioToolbox.framework
-    - sdk: libc++.tbd
-    - sdk: libc++abi.tbd
-    - bundle: libMoltenVK.dylib
-      embed: true
-      codeSign: true
+      - target: Cargo_macos_runner
+      - target: VirGLImpl_macOS
+      - sdk: Quartz.framework
+      - sdk: Metal.framework
+      - sdk: IOKit.framework
+      - sdk: GameController.framework
+      - sdk: ForceFeedback.framework
+      - sdk: CoreVideo.framework
+      - sdk: CoreHaptics.framework
+      - sdk: CoreFoundation.framework
+      - sdk: CoreAudio.framework
+      - sdk: Cocoa.framework
+      - sdk: Carbon.framework
+      - sdk: AudioToolbox.framework
+      - sdk: libc++.tbd
+      - sdk: libc++abi.tbd
+      - bundle: libMoltenVK.dylib
+        embed: true
+        codeSign: true
     preBuildScripts:
       - script: "sh ${SRCROOT}/scripts/lipo_object_combiner.sh ${SRCROOT}/macos/runner ${BUILD_DIR}/rust_artifacts/runner/${CONFIGURATION}/${PLATFORM_NAME}/aot_lipo.o"
         name: Combine object to lipo
@@ -409,7 +409,7 @@ targets:
         outputFiles:
           - ${BUILD_DIR}/rust_artifacts/runner/${CONFIGURATION}/${PLATFORM_NAME}/aot_lipo.o
           - ${BUILD_DIR}/rust_artifacts/runner/${CONFIGURATION}/${PLATFORM_NAME}/aot_lipo.o.lipo
-      - script: "cp \"${SRCROOT}/external/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib\" \"${BUILT_PRODUCTS_DIR}/libMoltenVK.dylib\""
+      - script: 'cp "${SRCROOT}/external/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib" "${BUILT_PRODUCTS_DIR}/libMoltenVK.dylib"'
         name: Download MoltenVK for macOS
         inputFiles:
           - ${SRCROOT}/external/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib

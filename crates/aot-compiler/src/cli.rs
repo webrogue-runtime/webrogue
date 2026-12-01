@@ -21,8 +21,14 @@ pub enum Commands {
     Android {
         /// Path to WRAPP file
         wrapp_path: std::path::PathBuf,
-        /// Path where resulting project will be placed
-        build_dir: std::path::PathBuf,
+        /// Path to place resulting APK file
+        #[arg(value_name = "OUT_APK_PATH")]
+        output: std::path::PathBuf,
+        /// Path where Gradle project will be placed.
+        /// Directory will be created if it doesn't exist, and will be cleaned up before build.
+        /// If not specified, Webrogue will use a directory in its own local storage.
+        #[arg(long, value_enum, value_name = "BUILD_DIR")]
+        gradle_project_dir: Option<std::path::PathBuf>,
         /// Comma-separated list of CPU architectures to build for.
         /// Defaults to aarch64.
         #[arg(
@@ -56,9 +62,6 @@ pub enum Commands {
         /// Release key password
         #[arg(long, value_name = "ALIAS")]
         key_alias: Option<String>,
-        /// Path to place resulting APK
-        #[arg(short, long, value_name = "PATH")]
-        output: Option<std::path::PathBuf>,
     },
     /// Build Windows app
     Windows {
@@ -115,7 +118,7 @@ impl Commands {
             }
             Commands::Android {
                 wrapp_path,
-                build_dir,
+                gradle_project_dir,
                 arch,
                 sdk,
                 java_home,
@@ -126,7 +129,7 @@ impl Commands {
                 output,
             } => crate::android::build(
                 wrapp_path,
-                build_dir,
+                gradle_project_dir,
                 arch,
                 sdk,
                 java_home,
