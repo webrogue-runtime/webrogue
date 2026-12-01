@@ -40,7 +40,6 @@ Resulting binary needs only `libc.so.6`, `libm.so.6`, `libpthread.so`, `libdl.so
 ### musl
 
 Webrogue links musl as a shared library, not static, so `libc.so` and `libgcc_s.so.1` must present.
-Note that dependency on `libgcc_s.so.1` excludes Chimera Linux from supported distros, while most musl distros like Alpine Linux are supported.
 
 ## Android
 

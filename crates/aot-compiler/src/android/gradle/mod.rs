@@ -291,7 +291,7 @@ fn gradle_build(
         }
     };
 
-    std::fs::copy(&gradle_apk_path, &output)?;
+    std::fs::copy(&gradle_apk_path, output)?;
     Ok(())
 }
 
