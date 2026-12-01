@@ -1,6 +1,6 @@
 use semver::Version;
 use std::{collections::BTreeMap, io::Write, path::absolute};
-use webrogue_cli_goodies::{note, step};
+use webrogue_cli_goodies::step;
 use webrogue_vfs::{ArchiveOptions, VFS, archive_to_file, config::Config};
 
 use crate::{
@@ -30,7 +30,7 @@ pub fn build(
     build_dir: &std::path::PathBuf,
     archs: &[crate::android::AndroidArch],
     signing: Signing,
-    output: Option<std::path::PathBuf>,
+    output: &std::path::PathBuf,
     cache: Option<&std::path::PathBuf>,
 ) -> anyhow::Result<()> {
     let vfs = VFS::build_from_path(container_path)?;
@@ -151,7 +151,7 @@ pub fn build(
         })?;
     }
 
-    let copied_apk_dir = step("Building Android project".to_owned(), || {
+    step("Building Android Gradle project".to_owned(), || {
         gradle_build(
             sdk_env,
             java_home_env,
@@ -162,7 +162,6 @@ pub fn build(
             version,
         )
     })?;
-    note(&format!("APK saved to {}", copied_apk_dir.display()));
 
     let new_stamp = types::Stamp {
         template_id,
@@ -179,10 +178,10 @@ fn gradle_build(
     java_home_env: Option<&std::path::PathBuf>,
     build_dir: &std::path::PathBuf,
     signing: Signing,
-    output: Option<std::path::PathBuf>,
+    output: &std::path::PathBuf,
     config: Config,
     version: Version,
-) -> anyhow::Result<std::path::PathBuf> {
+) -> anyhow::Result<()> {
     #[cfg(target_os = "windows")]
     let (gradle_shell, gradle_script) = ("cmd", "gradlew.bat");
     #[cfg(not(target_os = "windows"))]
@@ -292,19 +291,8 @@ fn gradle_build(
         }
     };
 
-    let output_apk_filename = "output.apk";
-
-    let copied_apk_dir = if let Some(output) = output {
-        if output.is_dir() {
-            output.join(output_apk_filename)
-        } else {
-            output
-        }
-    } else {
-        build_dir.join(output_apk_filename)
-    };
-    std::fs::rename(gradle_apk_path, &copied_apk_dir)?;
-    anyhow::Ok(copied_apk_dir)
+    std::fs::copy(&gradle_apk_path, &output)?;
+    Ok(())
 }
 
 fn read_stamp(build_dir: &std::path::Path) -> anyhow::Result<types::Stamp> {

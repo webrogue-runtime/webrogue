@@ -1,3 +1,5 @@
+use crate::utils::lock_build_dir;
+
 mod gradle;
 pub(crate) mod link;
 
@@ -38,7 +40,7 @@ impl AndroidArch {
 #[allow(clippy::too_many_arguments)]
 pub fn build(
     wrapp_path: &std::path::PathBuf,
-    build_dir: &std::path::PathBuf,
+    gradle_project_dir: &Option<std::path::PathBuf>,
     archs: &[AndroidArch],
     sdk: &Option<std::path::PathBuf>,
     java_home: &Option<std::path::PathBuf>,
@@ -46,7 +48,7 @@ pub fn build(
     store_password: &Option<String>,
     key_password: &Option<String>,
     key_alias: &Option<String>,
-    output: &Option<std::path::PathBuf>,
+    output: &std::path::PathBuf,
     cache: Option<&std::path::PathBuf>,
 ) -> anyhow::Result<()> {
     let java_home_env = if let Some(java_home) = java_home {
@@ -95,15 +97,18 @@ pub fn build(
         gradle::Signing::Unsigned
     };
 
+    let (lock, gradle_build_dir) = lock_build_dir(gradle_project_dir.as_deref(), "android_gradle")?;
+
     gradle::build(
         sdk_env,
         java_home_env,
         wrapp_path,
-        build_dir,
+        &gradle_build_dir,
         archs,
         signing,
-        output.clone(),
+        output,
         cache,
     )?;
+    drop(lock);
     Ok(())
 }

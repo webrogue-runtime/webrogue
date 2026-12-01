@@ -39,17 +39,14 @@ fn android_aot_app_forwards_guest_stdout_and_stderr_to_logcat() {
         .expect("write Android fixture config");
 
     let artifacts = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("aot_artifacts");
-    let build_dir = temporary_dir.path().join("android-app");
     let apk = temporary_dir.path().join("stdio.apk");
     let compile_output = Command::new(env!("CARGO_BIN_EXE_webrogue"))
         .arg("compile")
         .arg("android")
         .arg(mobile_fixture_dir.join("webrogue.json"))
-        .arg(&build_dir)
+        .arg(&apk)
         .arg("--arch")
         .arg("aarch64,x86_64")
-        .arg("--output")
-        .arg(&apk)
         .env("WEBROGUE_ARTIFACTS_PATH", artifacts)
         .output()
         .expect("compile dual-ABI Android AOT app");

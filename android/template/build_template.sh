@@ -46,7 +46,6 @@ for TARGET_FILE in $TARGET_FILES; do
     mkdir -p $COMMON_OUT_PATH/template/app/$TARGET_DIR
     cp ./template/app/$TARGET_FILE $COMMON_OUT_PATH/template/app/$TARGET_FILE
 done
-echo "*" > $COMMON_OUT_PATH/template/.gitignore
 
 # mkdir -p $COMMON_OUT_PATH/template/app/src/main/java/io/github/webrogue_runtime/common
 # cp \
