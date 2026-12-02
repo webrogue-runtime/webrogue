@@ -89,9 +89,7 @@ fn resources_are_packaged_in_wrapp() {
 
     let pack_output = Command::new(env!("CARGO_BIN_EXE_webrogue"))
         .arg("pack")
-        .arg("--config")
         .arg(fixture_dir.join("webrogue.json"))
-        .arg("--output")
         .arg(&wrapp)
         .output()
         .expect("pack resource fixture");

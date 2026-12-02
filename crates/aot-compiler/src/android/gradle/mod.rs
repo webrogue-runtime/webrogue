@@ -1,4 +1,3 @@
-use semver::Version;
 use std::{collections::BTreeMap, io::Write, path::absolute};
 use webrogue_cli_goodies::step;
 use webrogue_vfs::{ArchiveOptions, VFS, archive_to_file, config::Config};
@@ -63,7 +62,6 @@ pub fn build(
     if !std::fs::exists(assets_path.clone())? {
         std::fs::create_dir(assets_path.clone())?;
     };
-    let version = config.version.clone();
     step("Generating stripped WRAPP file".to_owned(), || {
         archive_to_file(
             &vfs,
@@ -140,15 +138,7 @@ pub fn build(
     }
 
     step("Building Android Gradle project".to_owned(), || {
-        gradle_build(
-            sdk_env,
-            java_home_env,
-            build_dir,
-            signing,
-            output,
-            config,
-            version,
-        )
+        gradle_build(sdk_env, java_home_env, build_dir, signing, output, config)
     })?;
 
     let new_stamp = types::Stamp {
@@ -168,7 +158,6 @@ fn gradle_build(
     signing: Signing,
     output: &std::path::PathBuf,
     config: Config,
-    version: Version,
 ) -> anyhow::Result<()> {
     #[cfg(target_os = "windows")]
     let (gradle_shell, gradle_script) = ("cmd", "gradlew.bat");
@@ -182,15 +171,12 @@ fn gradle_build(
     set_gradle_property(
         &mut properties_file,
         "webrogueVersionName",
-        version.to_string(),
+        config.version.to_string(),
     )?;
     set_gradle_property(
         &mut properties_file,
         "webrogueVersionCode",
-        format!(
-            "{}",
-            version.patch + version.minor * 1000 + version.major * 1000000
-        ),
+        config.android_version_code()?.to_string(),
     )?;
     set_gradle_property(
         &mut properties_file,

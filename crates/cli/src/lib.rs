@@ -32,11 +32,9 @@ enum Cli {
     },
     Pack {
         /// Path to webrogue.json file
-        #[arg(short, long)]
         config: PathBuf,
         /// Path to put resulting WRAPP file to
         /// If specified path is directory, then file named out.wrapp will be created in this directory
-        #[arg(short, long)]
         output: PathBuf,
     },
     /// Commands related to Webrogue-Hub

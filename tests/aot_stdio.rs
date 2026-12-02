@@ -28,9 +28,7 @@ fn aot_compiled_headless_app_forwards_guest_stdout_and_stderr() {
 
     let pack_output = Command::new(env!("CARGO_BIN_EXE_webrogue"))
         .arg("pack")
-        .arg("--config")
         .arg(fixture_dir.join("webrogue.json"))
-        .arg("--output")
         .arg(&wrapp)
         .output()
         .expect("pack AOT stdio fixture");
