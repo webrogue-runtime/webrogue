@@ -61,6 +61,8 @@ fn extract_config(vfs: VFS) -> anyhow::Result<vscode::example::types::AnalyzeOut
             webrogue_vfs::config::Requirement::Optional => Requirement::Optional,
             webrogue_vfs::config::Requirement::Required => Requirement::Required,
         },
+        android_app_id: config.android_app_id(),
+        android_version_code: config.android_version_code()?,
     })
 }
 

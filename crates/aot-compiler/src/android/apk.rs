@@ -33,14 +33,11 @@ pub fn build(
     };
 
     let debug = matches!(signing, Signing::Debug);
-    let mut package = config.id.to_ascii_lowercase().replace('-', "_");
+    let mut package = config.android_app_id();
     if debug {
         package.push_str(".dev");
     }
-    let version_code = u32::try_from(
-        config.version.patch + config.version.minor * 1_000 + config.version.major * 1_000_000,
-    )
-    .context("Android version code overflow")?;
+    let version_code = config.android_version_code()?;
 
     let temp_dir = std::env::temp_dir();
 

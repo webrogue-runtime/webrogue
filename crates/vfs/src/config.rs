@@ -1,3 +1,4 @@
+use anyhow::Context as _;
 use schemars::JsonSchema;
 use std::collections::BTreeMap;
 use webrogue_common::{is_app_id_valid, is_app_name_valid, is_valid_filename, split_path};
@@ -116,6 +117,17 @@ impl Config {
             .as_ref()
             .and_then(|icons| icons.default_brightness.clone())
             .unwrap_or(IconBrightness::LIGHT)
+    }
+
+    pub fn android_app_id(&self) -> String {
+        self.id.to_ascii_lowercase().replace('-', "_")
+    }
+
+    pub fn android_version_code(&self) -> anyhow::Result<u32> {
+        u32::try_from(
+            self.version.patch + self.version.minor * 1_000 + self.version.major * 1_000_000,
+        )
+        .context("Android version code overflow")
     }
 }
 
