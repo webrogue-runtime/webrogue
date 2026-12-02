@@ -43,7 +43,7 @@ Webrogue links musl as a shared library, not static, so `libc.so` and `libgcc_s.
 
 ## Android
 
-Webrogue needs Java and Android SDK 35 to compile WRAPP to `.apk` file.
+Webrogue needs Java and Android SDK 36 to compile WRAPP to `.apk` file.
 Path to Android SDK should be specified using `--sdk` option or `ANDROID_SDK_ROOT` or `ANDROID_HOME` environment variable.
 Path to Java may be specified using `--java-home` option or `JAVA_HOME` environment variable.
 
@@ -54,7 +54,12 @@ webrogue compile android <WRAPP_PATH> <OUT_APK_PATH>
 
 List of supported ISAs can be specified using `--arch <ARCH_LIST>` option and defaults to `aarch64`.
 
-Debug signature is used by default. To sign for release, use `--keystore-path <PATH>`, `--store-password <PASSWORD>`, `--key-password <PASSWORD>` and `--key-alias <ALIAS>` options. Key file can be generated using `webrogue android-gen-key` command or `keytool` or `openssl` utilities.
+Debug signature is used by default. To sign for release, use `--keystore-path <PATH>`, `--store-password <PASSWORD>`, `--key-password <PASSWORD>` and `--key-alias <ALIAS>` options. Key file can be generated using `webrogue android-gen-key` command or `keytool` or `openssl` utilities. The generated key uses RSA, which keeps release APKs reproducible; the certificate subject can be customised with `--common-name`, `--organization-name` and `--country-name`.
+
+Java and Android SDK are not needed if the `--experimental-no-gradle` flag is used:
+```
+webrogue compile android --experimental-no-gradle <WRAPP_PATH> <OUT_APK_PATH>
+```
 
 ## macOS and iOS
 

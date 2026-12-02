@@ -14,7 +14,11 @@ pub struct ArchiveOptions {
 pub fn archive(vfs: &VFS, output: impl Write, options: ArchiveOptions) -> anyhow::Result<()> {
     let mut writer = WRAPPWriter::new(output)?;
 
-    let paths = vfs.list_all_files();
+    let mut paths = vfs.list_all_files();
+    // Keep archives reproducible: the underlying VFS may expose entries in hash
+    // map order, which changes between processes.
+    paths.sort_unstable();
+    paths.dedup();
     for path in paths {
         if path == MAIN_WASM_VFS_PATH && !options.keep_wasm {
             continue;

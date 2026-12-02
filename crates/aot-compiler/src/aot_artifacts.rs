@@ -40,7 +40,7 @@ pub enum AotArtifactType {
     Linux(LinuxArchLibC, VulkanPresence),
     WindowsCommon(WindowsArch),
     Windows(WindowsArch, VulkanPresence),
-    AndroidCommon,
+    AndroidGradle,
     Android(AndroidArch, VulkanPresence),
     Xcode,
 }
@@ -135,7 +135,7 @@ impl AotArtifactType {
             AotArtifactType::Windows(arch, vulkan) => {
                 format!("windows-{}-{}", arch.artifact_str(), vulkan.artifact_str(),)
             }
-            AotArtifactType::AndroidCommon => "android".to_string(),
+            AotArtifactType::AndroidGradle => "android-gradle".to_string(),
             AotArtifactType::Android(arch, vulkan) => {
                 format!("android-{}-{}", arch.artifact_str(), vulkan.artifact_str(),)
             }

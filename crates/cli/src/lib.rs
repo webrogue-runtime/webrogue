@@ -87,6 +87,15 @@ enum Cli {
         alias: String,
         #[arg(long)]
         password: String,
+        /// Certificate common name
+        #[arg(long, default_value = "Android Release Key")]
+        common_name: String,
+        /// Certificate organization name
+        #[arg(long)]
+        organization_name: Option<String>,
+        /// Certificate country name (usually a two-letter code)
+        #[arg(long)]
+        country_name: Option<String>,
     },
     #[cfg(feature = "wasm-opt")]
     #[command(hide = true, disable_help_flag = true)]
@@ -169,11 +178,17 @@ pub fn main() -> anyhow::Result<()> {
             output,
             alias,
             password,
+            common_name,
+            organization_name,
+            country_name,
         } => {
             crate::android_gen_key::AndroidKeygen {
                 output,
                 alias,
                 password,
+                common_name,
+                organization_name,
+                country_name,
             }
             .run()?;
             Ok(())

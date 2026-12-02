@@ -19,4 +19,5 @@ androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", 
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "com.android.built-in-kotlin", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

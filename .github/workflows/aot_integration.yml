@@ -10,7 +10,7 @@ jobs:
   aot_artifacts:
     uses: ./.github/workflows/build_aot_artifacts.yml
 
-  aot_stdio_linux:
+  aot_linux:
     needs: aot_artifacts
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
@@ -88,7 +88,7 @@ jobs:
               cargo test --locked --no-default-features --features compile,llvm --test aot_stdio
             '
 
-  aot_stdio_android:
+  aot_android:
     needs: aot_artifacts
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -149,7 +149,7 @@ jobs:
           disable-animations: false
           script: cargo test --locked --no-default-features --features compile,llvm --test aot_android -- --nocapture
 
-  aot_stdio_windows:
+  aot_windows:
     needs: aot_artifacts
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
@@ -197,7 +197,7 @@ jobs:
           set CXX=clang-cl
           cargo test --locked --no-default-features --features compile,llvm --target=${{ matrix.arch }}-pc-windows-msvc --test aot_stdio || exit /b 1
 
-  aot_stdio_macos_ios:
+  aot_macos_ios:
     needs: aot_artifacts
     runs-on: macos-26
     timeout-minutes: 90

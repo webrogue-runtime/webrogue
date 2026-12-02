@@ -15,6 +15,15 @@ configure<ApplicationExtension> {
         resValues = true
     }
 
+    // The dependency metadata block that AGP writes into the APK signing block
+    // is encrypted with a Google Play key and therefore cannot be reproduced by
+    // an external packer. Disable it so the template's release APK is fully
+    // reproducible.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     signingConfigs {
         if(isSigning) {
             create("singing") {
@@ -46,10 +55,18 @@ configure<ApplicationExtension> {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // VCS metadata describes the checkout, not the WRAPP, so it cannot
+            // be derived from the build inputs.
+            vcsInfo {
+                include = false
+            }
         }
         debug {
             isDebuggable = true
             applicationIdSuffix = ".dev"
+            vcsInfo {
+                include = false
+            }
         }
     }
 

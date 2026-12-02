@@ -9,7 +9,6 @@ rust-version.workspace = true
 [dependencies]
 webrogue-hub-client-openapi = { workspace = true, default-features = false, features = ["rustls"] }
 async-trait = { workspace = true }
-clap = { workspace = true, features = ["derive"] }
 anyhow = { workspace = true }
 webrtc = { workspace = true }
 tokio = { version = "1.52", features = ["full"] }
