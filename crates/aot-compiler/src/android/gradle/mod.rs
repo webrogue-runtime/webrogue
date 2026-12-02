@@ -32,13 +32,13 @@ pub fn build(
         VulkanPresence::Disabled
     };
 
-    let common_artifacts_dir = AotArtifactType::AndroidCommon.dir_path()?;
+    let gradle_artifacts_dir = AotArtifactType::AndroidGradle.dir_path()?;
     let mut archs_and_artifacts_dirs = BTreeMap::new();
     for arch in archs {
         archs_and_artifacts_dirs.insert(*arch, AotArtifactType::Android(*arch, vulkan).dir_path()?);
     }
 
-    let template_id = std::fs::read(common_artifacts_dir.join("template_id"))?;
+    let template_id = std::fs::read(gradle_artifacts_dir.join("template_id"))?;
     let mut old_stamp = read_stamp(build_dir).ok();
 
     if old_stamp.as_ref().map(|stamp| &stamp.template_id) != Some(&template_id) {
@@ -50,7 +50,7 @@ pub fn build(
                 std::fs::remove_dir_all(build_dir)?; // TODO we need to somehow ensure user doesn't removes something important
             }
 
-            copy_dir_recursive(common_artifacts_dir.join("template"), build_dir)?;
+            copy_dir_recursive(gradle_artifacts_dir.join("template"), build_dir)?;
             anyhow::Ok(())
         })?;
     }
