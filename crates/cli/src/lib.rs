@@ -10,7 +10,6 @@ mod internal;
 mod licenses;
 #[cfg(feature = "run")]
 mod run;
-mod schema_dump;
 
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
@@ -57,11 +56,6 @@ enum Cli {
     Licenses {
         #[command(flatten)]
         command: crate::licenses::LicensesCommand,
-    },
-    /// An internal command to to dump JSON schemas
-    SchemaDump {
-        #[command(flatten)]
-        command: crate::schema_dump::SchemaDumpCommand,
     },
     /// An internal command that runs the bundled LLD.
     /// The first argument selects the LLD driver (for example, ld.lld or lld-link).
@@ -161,10 +155,6 @@ pub fn main() -> anyhow::Result<()> {
         #[cfg(feature = "internal")]
         Cli::Internal { command } => command.run(),
         Cli::Licenses { command } => {
-            command.run()?;
-            Ok(())
-        }
-        Cli::SchemaDump { command } => {
             command.run()?;
             Ok(())
         }

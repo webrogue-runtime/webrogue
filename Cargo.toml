@@ -22,6 +22,7 @@ default = [
   "wasm-opt",
   "internal-run",
   "internal-compile",
+  "internal-schema-dump",
 ]
 full = [
   "run",
@@ -47,6 +48,7 @@ downloadable-artifacts = ["webrogue-cli/downloadable-artifacts"]
 # Some internal features
 internal-run = ["webrogue-cli/internal-run"]
 internal-compile = ["webrogue-cli/internal-compile"]
+internal-schema-dump = ["webrogue-cli/internal-schema-dump"]
 
 [dependencies]
 webrogue-cli = { workspace = true }
