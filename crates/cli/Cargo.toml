@@ -55,6 +55,10 @@ internal-run = [
     # webrogue-wasmtime/vulkan is disabled
     "dep:webrogue-gfx",
 ]
+internal-schema-dump = [
+    "internal",
+    "dep:schemars",
+]
 internal-compile = [
     "internal",
     "dep:webrogue-aot-compiler",
@@ -98,7 +102,7 @@ tokio-util = { workspace = true, features = ["rt", "io"], optional = true }
 webrogue-cli-goodies = { workspace = true, optional = true }
 rustls = { workspace = true, optional = true, features = ["aws_lc_rs"] }
 webrogue-licenses = { workspace = true }
-schemars = { workspace = true }
+schemars = { workspace = true, optional = true }
 webrogue-android-apk = { workspace = true, optional = true }
 webrogue-vfs = { workspace = true, features = ["archive"] }
 wasm-opt = { workspace = true, default-features = false, optional = true }

@@ -3,9 +3,14 @@ compile_error! {"Both `internal` and `no-internal` features specified. It usuall
 
 #[cfg(feature = "internal-run")]
 mod run;
+#[cfg(feature = "internal-schema-dump")]
+mod schema_dump;
 
 #[cfg(feature = "internal-run")]
 use crate::internal::run::InternalRunCommand;
+#[cfg(feature = "internal-schema-dump")]
+use crate::internal::schema_dump::InternalSchemaDumpCommand;
+
 use clap::Subcommand;
 
 #[derive(Subcommand, Debug)]
@@ -21,6 +26,11 @@ pub enum InternalCommand {
         #[command(subcommand)]
         command: webrogue_aot_compiler::InternalCommands,
     },
+    #[cfg(feature = "internal-schema-dump")]
+    SchemaDump {
+        #[command(flatten)]
+        command: InternalSchemaDumpCommand,
+    },
 }
 
 impl InternalCommand {
@@ -30,6 +40,8 @@ impl InternalCommand {
             InternalCommand::Run { command } => command.run(),
             #[cfg(feature = "internal-compile")]
             InternalCommand::Compile { command } => command.run(),
+            #[cfg(feature = "internal-schema-dump")]
+            InternalCommand::SchemaDump { command } => command.run(),
         }
     }
 }

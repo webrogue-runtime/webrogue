@@ -46,8 +46,8 @@ impl Transform for MyTransform {
 }
 
 #[derive(Args, Debug, Clone)]
-pub struct SchemaDumpCommand {}
-impl SchemaDumpCommand {
+pub struct InternalSchemaDumpCommand {}
+impl InternalSchemaDumpCommand {
     pub fn run(&self) -> anyhow::Result<()> {
         let schema = SchemaGenerator::new(SchemaSettings::default().with_transform(MyTransform))
             .root_schema_for::<webrogue_vfs::config::Config>();
