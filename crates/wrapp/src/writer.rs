@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::BTreeMap,
     io::{Read, Write},
 };
 
@@ -8,7 +8,7 @@ use zstd_safe::seekable::SeekableCStream;
 pub struct WRAPPWriter<W: Write> {
     writer: W,
     cstream: SeekableCStream,
-    file_index: HashMap<String, (u64, u64)>, // <path, (offset, size)>
+    file_index: BTreeMap<String, (u64, u64)>, // <path, (offset, size)>
     current_offset: u64,
     finalized: bool,
     write_buffer: Vec<u8>,
@@ -20,7 +20,7 @@ const FLUSH_THRESHOLD: usize = 1024 * 1024;
 impl<W: Write> WRAPPWriter<W> {
     pub fn new(mut writer: W) -> anyhow::Result<Self> {
         writer.write_all(b"WRAPP\0")?;
-        let file_index = HashMap::new();
+        let file_index = BTreeMap::new();
         let mut cstream = SeekableCStream::create();
         cstream.init(5, true, DEFAULT_FRAME_SIZE as u32).unwrap();
         let write_buffer = Vec::new();

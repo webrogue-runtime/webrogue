@@ -1,5 +1,5 @@
 use schemars::JsonSchema;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use webrogue_common::{is_app_id_valid, is_app_name_valid, is_valid_filename, split_path};
 
 use serde::{Deserialize, Serialize};
@@ -43,7 +43,7 @@ pub struct Config {
         title = "Environment variables",
         description = "These values are passed to your application. Actual environment variables provided by underlying OS are never accessible."
     )]
-    pub env: Option<HashMap<String, String>>,
+    pub env: Option<BTreeMap<String, String>>,
     #[schemars(
         title = "Command-line arguments",
         description = "These values are passed to your application as command-line arguments."

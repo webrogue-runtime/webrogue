@@ -1,5 +1,6 @@
 use crate::utils::lock_build_dir;
 
+mod apk;
 mod gradle;
 pub(crate) mod link;
 
@@ -37,6 +38,17 @@ impl AndroidArch {
     }
 }
 
+#[derive(Clone, Debug)]
+pub enum Signing {
+    Debug,
+    Release {
+        keystore_path: std::path::PathBuf,
+        store_password: String,
+        key_password: String,
+        key_alias: String,
+    },
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn build(
     wrapp_path: &std::path::PathBuf,
@@ -50,7 +62,35 @@ pub fn build(
     key_alias: &Option<String>,
     output: &std::path::PathBuf,
     cache: Option<&std::path::PathBuf>,
+    no_gradle: bool,
 ) -> anyhow::Result<()> {
+    let signing = if keystore_path.is_some()
+        || store_password.is_some()
+        || key_password.is_some()
+        || key_alias.is_some()
+    {
+        let keystore_path = keystore_path.clone().ok_or(anyhow::anyhow!("Missing signing keystore.\nSpecify --keystore-path to sign for release.\nRemove --store-password & --key-password & --key-alias to use debug signing."))?;
+        let store_password = store_password.clone().ok_or(anyhow::anyhow!("Missing signing store password.\nSpecify --store-password to sign for release.\nRemove --keystore-path & --key-password & --key-alias to use debug signing."))?;
+        let key_password = key_password.clone().ok_or(anyhow::anyhow!("Missing signing key password.\nSpecify --key-password to sign for release.\nRemove --keystore-path & --store-password & --key-alias to use debug signing."))?;
+        let key_alias = key_alias.clone().ok_or(anyhow::anyhow!("Missing signing key alias.\nSpecify --key-alias to sign for release.\nRemove --keystore-path & --store-password & --key-password to use debug signing."))?;
+        Signing::Release {
+            keystore_path,
+            store_password,
+            key_password,
+            key_alias,
+        }
+    } else {
+        Signing::Debug
+    };
+
+    if no_gradle {
+        anyhow::ensure!(
+            gradle_project_dir.is_none(),
+            "--gradle-project-dir cannot be used together with --experimental-no-gradle"
+        );
+        return apk::build(wrapp_path, archs, &signing, output, cache);
+    }
+
     let java_home_env = if let Some(java_home) = java_home {
         Some(java_home)
     } else if std::env::var("JAVA_HOME").is_ok() {
@@ -60,7 +100,7 @@ pub fn build(
         let (java_exe, java_arg) = ("java.exe", "-version");
         #[cfg(not(target_os = "windows"))]
         let (java_exe, java_arg) = ("which", "java");
-        let not_found_error = "Java executable not found. Try setting JAVA_HOME environment variable or --java-home option";
+        let not_found_error = "Java executable not found. Try setting JAVA_HOME environment variable or --java-home option. You can also try --experimental-no-gradle to avoid dependency on Java.";
         match std::process::Command::new(java_exe).arg(java_arg).output() {
             Ok(output) => {
                 if output.status.success() {
@@ -77,24 +117,8 @@ pub fn build(
     } else if std::env::var("ANDROID_SDK_ROOT").is_ok() || std::env::var("ANDROID_HOME").is_ok() {
         None
     } else {
-        let not_found_error =
-            "Android SDK not found. Try setting ANDROID_SDK_ROOT environment variable or --sdk.";
+        let not_found_error = "Android SDK not found. Try setting ANDROID_SDK_ROOT environment variable or --sdk. You can also try --experimental-no-gradle to avoid dependency on Android SDK.";
         anyhow::bail!(not_found_error)
-    };
-
-    let signing = if keystore_path.is_some() || store_password.is_some() || key_password.is_some() {
-        let keystore_path = keystore_path.clone().ok_or(anyhow::anyhow!("Missing signing keystore.\nSpecify --keystore-path to sing for release.\nRemove --store-password & --key-password & --key-alias to use debug signing."))?;
-        let store_password = store_password.clone().ok_or(anyhow::anyhow!("Missing signing store password.\nSpecify --store-password to sing for release.\nRemove --keystore-path & --key-password & --key-alias to use debug signing."))?;
-        let key_password = key_password.clone().ok_or(anyhow::anyhow!("Missing signing key password.\nSpecify --key-password to sing for release.\nRemove --keystore-path & --store-password & --key-alias to use debug signing."))?;
-        let key_alias = key_alias.clone().ok_or(anyhow::anyhow!("Missing signing key alias.\nSpecify --key-alias to sing for release.\nRemove --keystore-path & --store-password & --key-password to use debug signing."))?;
-        gradle::Signing::Signed {
-            keystore_path,
-            store_password,
-            key_password,
-            key_alias,
-        }
-    } else {
-        gradle::Signing::Unsigned
     };
 
     let (lock, gradle_build_dir) = lock_build_dir(gradle_project_dir.as_deref(), "android_gradle")?;

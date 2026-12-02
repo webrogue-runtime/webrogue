@@ -22,6 +22,7 @@ anyhow = { workspace = true }
 webrogue-common = { workspace = true, features = ["webrogue-dir"] }
 webrogue-wasm-processing = { workspace = true }
 webrogue-icons = { workspace = true, features = ['rayon'] }
+webrogue-android-apk = { workspace = true }
 wasmtime = { workspace = true, default-features = false, features = ["cranelift", "all-arch", "parallel-compilation", "cache", "anyhow"] }
 webrogue-wasmtime-common = { workspace = true }
 webrogue-vfs = { workspace = true, features = ["archive"] }

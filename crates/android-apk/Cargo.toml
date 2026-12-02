@@ -1,0 +1,26 @@
+[package]
+name = "webrogue-android-apk"
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+crc32fast = "1"
+# Use the vendored zlib backend so the deflate stream does not depend on the
+# host's system zlib build. The direct libz-sys dependency only unifies the
+# `static`/`stock-zlib` features into flate2's backend.
+flate2 = { version = "1", default-features = false, features = ["zlib"] }
+jks = { workspace = true }
+libz-sys = { version = "1", default-features = false, features = ["static", "stock-zlib"] }
+p12-keystore = { workspace = true }
+ring = { workspace = true }
+rcgen = { workspace = true }
+x509-parser = { workspace = true }
+
+[dev-dependencies]
+jks = { workspace = true, features = ["rand"] }
+tempfile = { workspace = true }
+zip = { workspace = true, default-features = false, features = ["deflate"] }

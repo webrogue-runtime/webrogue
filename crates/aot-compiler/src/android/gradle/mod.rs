@@ -4,23 +4,13 @@ use webrogue_cli_goodies::step;
 use webrogue_vfs::{ArchiveOptions, VFS, archive_to_file, config::Config};
 
 use crate::{
+    android::Signing,
     aot_artifacts::{AotArtifactType, VulkanPresence},
     utils::copy_dir_recursive,
 };
 
 mod icons;
 mod types;
-
-#[derive(PartialEq)]
-pub enum Signing {
-    Unsigned,
-    Signed {
-        keystore_path: std::path::PathBuf,
-        store_password: String,
-        key_password: String,
-        key_alias: String,
-    },
-}
 
 #[allow(clippy::too_many_arguments)]
 pub fn build(
@@ -122,15 +112,13 @@ pub fn build(
 
         let runtime_lib_path = jni_libs_abi_dir.join("libwebrogue.so");
 
-        if !runtime_lib_path.exists() {
-            step(
-                format!("Extracting runtime library for {}", arch.abi()),
-                || {
-                    std::fs::copy(artifacts_dir.join("libwebrogue.so"), &runtime_lib_path)?;
-                    anyhow::Ok(())
-                },
-            )?;
-        }
+        step(
+            format!("Extracting runtime library for {}", arch.abi()),
+            || {
+                std::fs::copy(artifacts_dir.join("libwebrogue.so"), &runtime_lib_path)?;
+                anyhow::Ok(())
+            },
+        )?;
 
         step(format!("Compiling AOT object for {}", arch.abi()), || {
             crate::compile::compile_wrapp_to_object(
@@ -187,7 +175,7 @@ fn gradle_build(
     #[cfg(not(target_os = "windows"))]
     let (gradle_shell, gradle_script) = ("sh", "gradlew");
 
-    let debug = matches!(signing, Signing::Unsigned);
+    let debug = matches!(signing, Signing::Debug);
 
     let mut properties_file =
         std::fs::File::create(build_dir.join("app").join("gradle.properties"))?;
@@ -214,7 +202,7 @@ fn gradle_build(
         "webrogueApplicationName",
         config.name.clone(),
     )?;
-    if let Signing::Signed {
+    if let Signing::Release {
         keystore_path,
         store_password,
         key_password,
@@ -279,15 +267,8 @@ fn gradle_build(
         gradle_apk_path.join("debug").join("app-debug.apk")
     } else {
         match signing {
-            Signing::Unsigned => gradle_apk_path
-                .join("release")
-                .join("app-release-unsigned.apk"),
-            Signing::Signed {
-                keystore_path: _,
-                store_password: _,
-                key_password: _,
-                key_alias: _,
-            } => gradle_apk_path.join("release").join("app-release.apk"),
+            Signing::Debug => unreachable!("debug builds are handled above"),
+            Signing::Release { .. } => gradle_apk_path.join("release").join("app-release.apk"),
         }
     };
 
@@ -316,10 +297,29 @@ fn set_gradle_property<V: AsRef<std::ffi::OsStr>>(
     let val = val.as_ref().to_str().ok_or(anyhow::anyhow!(
         "String parsing error in set_gradle_property"
     ))?;
-    anyhow::ensure!(
-        val.chars().all(|c| !"\\\n=".contains(c)),
-        "String validation error in set_gradle_property"
-    );
-    file.write_fmt(format_args!("{}={}\n", key, val))?;
+    file.write_all(key.as_bytes())?;
+    file.write_all(b"=")?;
+    // `gradle.properties` is read with `java.util.Properties`, which decodes the
+    // stream as ISO-8859-1. Escape non-ASCII characters so values such as the
+    // application name survive the round trip unchanged.
+    let mut at_start = true;
+    for character in val.chars() {
+        match character {
+            '\\' => file.write_all(b"\\\\")?,
+            '\n' | '\r' => {
+                anyhow::bail!("String validation error in set_gradle_property")
+            }
+            ' ' if at_start => file.write_all(b"\\ ")?,
+            ' '..='~' => write!(file, "{character}")?,
+            character => {
+                let mut buffer = [0u16; 2];
+                for unit in character.encode_utf16(&mut buffer) {
+                    write!(file, "\\u{unit:04x}")?;
+                }
+            }
+        }
+        at_start = false;
+    }
+    file.write_all(b"\n")?;
     Ok(())
 }

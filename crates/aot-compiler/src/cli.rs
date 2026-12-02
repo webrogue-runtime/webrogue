@@ -62,6 +62,12 @@ pub enum Commands {
         /// Release key password
         #[arg(long, value_name = "ALIAS")]
         key_alias: Option<String>,
+        /// Build the APK without Gradle, Java, or the Android SDK.
+        ///
+        /// This is experimental. It packs the AOT result directly into an APK
+        /// and signs it with APK Signature Scheme v2.
+        #[arg(long)]
+        experimental_no_gradle: bool,
     },
     /// Build Windows app
     Windows {
@@ -127,6 +133,7 @@ impl Commands {
                 key_password,
                 key_alias,
                 output,
+                experimental_no_gradle,
             } => crate::android::build(
                 wrapp_path,
                 gradle_project_dir,
@@ -139,6 +146,7 @@ impl Commands {
                 key_alias,
                 output,
                 cache,
+                *experimental_no_gradle,
             )?,
             Commands::Windows {
                 wrapp_path,
