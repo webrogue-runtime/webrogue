@@ -8532,7 +8532,6 @@ version = "0.3.0"
 dependencies = [
  "anyhow",
  "async-trait",
- "clap",
  "futures-util",
  "postcard",
  "serde",

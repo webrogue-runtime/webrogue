@@ -489,7 +489,9 @@ fn parse_arsc(data: &[u8]) -> ParsedResources {
     let package_size = u32_at(data, package + 4) as usize;
     let package_id = u32_at(data, package + 8);
     let package_name = data[package + 12..package + 12 + 256]
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
         .take_while(|unit| *unit != 0)
         .map(|unit| char::from_u32(unit as u32).unwrap())
