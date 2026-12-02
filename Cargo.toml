@@ -142,8 +142,8 @@ libc = { version = "0.2.186", default-features = false }
 lazy_static = { version = "1.5.0" }
 rustix = { version = "1.1.5", default-features = false }
 cfg_aliases = { version = "0.2.1" }
-windows-sys = { version = "0.61.2", default-features = false }
-windows = { version = "0.62.2", default-features = false }
+windows-sys = { version = "0.61", default-features = false }
+windows = { version = "0.62", default-features = false }
 wry = { version = "0.58.2", default-features = false }
 tao = { version = "0.38", default-features = false }
 winit = { version = "0.31.0-beta.4", default-features = false }
@@ -152,7 +152,7 @@ winit-x11 = { version = "0.31.0-beta.4", default-features = false }
 winit-web = { version = "0.31.0-beta.4", default-features = false }
 gtk = { version = "0.19", default-features = false }
 dpi = { version = "*", default-features = false }
-libloading = { version = "0.8.9", default-features = false }
+libloading = { version = "0.9", default-features = false }
 ash = { version = "0.38.0", default-features = false }
 ash-window = { version = "0.13.0", default-features = false }
 android-activity = { version = "0.6.0", default-features = false }
@@ -162,8 +162,8 @@ ndk-sys = { version = "0.6.0", default-features = false }
 ndk = { version = "0.9.0", default-features = false }
 json-escape = { version = "0.3.0" }
 wit-bindgen = { version = "^0.62" }
-webrtc = { version = "0.21.1" }
-base64 = { version = "0.23.1" }
+webrtc = { version = "0.21" }
+base64 = { version = "0.23" }
 tokio-tungstenite = { version = "0.30" }
 futures-util = { version = "0.3" }
 blake3 = { version = "1" }
