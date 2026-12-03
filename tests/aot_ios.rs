@@ -68,10 +68,31 @@ fn ios_simulator_aot_app_forwards_guest_stdout_and_stderr() {
     // almost immediately, so `--console-pty` can race with the app startup and lose output when
     // `simctl` has not attached yet. `--stdout` and `--stderr` are set up before the app is
     // spawned and do not have that race.
-    let stdout_path = temporary_dir.path().join("app.stdout");
-    let stderr_path = temporary_dir.path().join("app.stderr");
-    let stdout_arg = format!("--stdout={}", stdout_path.display());
-    let stderr_arg = format!("--stderr={}", stderr_path.display());
+    //
+    // `simctl` resolves these paths inside the Simulator, where `/tmp` is backed by the device's
+    // `data/tmp` directory. Older Xcode versions may use the host `/tmp` instead, so read both.
+    // Give every test run unique paths because the redirects append instead of truncating.
+    let unique = format!(
+        "webrogue-aot-ios-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("system clock is before the Unix epoch")
+            .as_nanos()
+    );
+    let stdout_name = format!("{unique}.stdout");
+    let stderr_name = format!("{unique}.stderr");
+    let simulator_tmp_dir = simulator_data_dir(&device).join("tmp");
+    let stdout_paths = [
+        simulator_tmp_dir.join(&stdout_name),
+        std::path::PathBuf::from("/tmp").join(&stdout_name),
+    ];
+    let stderr_paths = [
+        simulator_tmp_dir.join(&stderr_name),
+        std::path::PathBuf::from("/tmp").join(&stderr_name),
+    ];
+    let stdout_arg = format!("--stdout=/tmp/{stdout_name}");
+    let stderr_arg = format!("--stderr=/tmp/{stderr_name}");
     let launch_output = Command::new("xcrun")
         .args([
             "simctl",
@@ -90,8 +111,8 @@ fn ios_simulator_aot_app_forwards_guest_stdout_and_stderr() {
     // starting up, so poll the redirected streams until both messages arrive.
     let deadline = Instant::now() + Duration::from_secs(60);
     let (stdout, stderr) = loop {
-        let stdout = read_optional(&stdout_path);
-        let stderr = read_optional(&stderr_path);
+        let stdout = read_files(&stdout_paths);
+        let stderr = read_files(&stderr_paths);
         if contains_guest_messages(&stdout, &stderr) || Instant::now() >= deadline {
             break (stdout, stderr);
         }
@@ -99,6 +120,9 @@ fn ios_simulator_aot_app_forwards_guest_stdout_and_stderr() {
     };
 
     let _ = simctl(&["terminate", &device, BUNDLE_ID]);
+    for path in stdout_paths.iter().chain(stderr_paths.iter()) {
+        let _ = std::fs::remove_file(path);
+    }
     let _ = simctl(&["shutdown", &device]);
 
     let stdout = String::from_utf8_lossy(&stdout);
@@ -145,12 +169,31 @@ fn booted_or_available_iphone() -> String {
     device
 }
 
-fn read_optional(path: &std::path::Path) -> Vec<u8> {
-    match std::fs::read(path) {
-        Ok(data) => data,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(),
-        Err(error) => panic!("read {}: {error}", path.display()),
+fn simulator_data_dir(device: &str) -> std::path::PathBuf {
+    let output = simctl(&["getenv", device, "HOME"]);
+    if output.status.success() {
+        let path = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+        if !path.is_empty() {
+            return std::path::PathBuf::from(path);
+        }
     }
+
+    std::path::PathBuf::from(std::env::var_os("HOME").expect("HOME is set"))
+        .join("Library/Developer/CoreSimulator/Devices")
+        .join(device)
+        .join("data")
+}
+
+fn read_files(paths: &[std::path::PathBuf]) -> Vec<u8> {
+    let mut data = Vec::new();
+    for path in paths {
+        match std::fs::read(path) {
+            Ok(mut contents) => data.append(&mut contents),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => panic!("read {}: {error}", path.display()),
+        }
+    }
+    data
 }
 
 fn contains_guest_messages(stdout: &[u8], stderr: &[u8]) -> bool {
