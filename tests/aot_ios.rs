@@ -1,9 +1,7 @@
 #![cfg(all(target_os = "macos", feature = "compile", feature = "llvm"))]
 
 use std::{
-    io::Read,
-    process::{Command, Output, Stdio},
-    sync::mpsc,
+    process::{Command, Output},
     thread,
     time::{Duration, Instant},
 };
@@ -57,6 +55,8 @@ fn ios_simulator_aot_app_forwards_guest_stdout_and_stderr() {
     assert!(app.is_dir(), "iOS compiler did not produce Output.app");
     let device = booted_or_available_iphone();
 
+    // Installing over a running instance may fail, so stop a leftover instance first.
+    let _ = simctl(&["terminate", &device, BUNDLE_ID]);
     let install_output = simctl(&[
         "install",
         &device,
@@ -64,95 +64,82 @@ fn ios_simulator_aot_app_forwards_guest_stdout_and_stderr() {
     ]);
     assert_success(&install_output, "install iOS AOT app in Simulator");
 
-    let mut launch = Command::new("xcrun")
+    // Redirect the app's output to files instead of attaching to its console. The guest exits
+    // almost immediately, so `--console-pty` can race with the app startup and lose output when
+    // `simctl` has not attached yet. `--stdout` and `--stderr` are set up before the app is
+    // spawned and do not have that race.
+    //
+    // `simctl` resolves these paths inside the Simulator, where `/tmp` is backed by the device's
+    // `data/tmp` directory. Older Xcode versions may use the host `/tmp` instead, so read both.
+    // Give every test run unique paths because the redirects append instead of truncating.
+    let unique = format!(
+        "webrogue-aot-ios-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("system clock is before the Unix epoch")
+            .as_nanos()
+    );
+    let stdout_name = format!("{unique}.stdout");
+    let stderr_name = format!("{unique}.stderr");
+    let simulator_tmp_dir = simulator_data_dir(&device).join("tmp");
+    let stdout_paths = [
+        simulator_tmp_dir.join(&stdout_name),
+        std::path::PathBuf::from("/tmp").join(&stdout_name),
+    ];
+    let stderr_paths = [
+        simulator_tmp_dir.join(&stderr_name),
+        std::path::PathBuf::from("/tmp").join(&stderr_name),
+    ];
+    let stdout_arg = format!("--stdout=/tmp/{stdout_name}");
+    let stderr_arg = format!("--stderr=/tmp/{stderr_name}");
+    let launch_output = Command::new("xcrun")
         .args([
             "simctl",
             "launch",
-            "--console-pty",
             "--terminate-running-process",
+            &stdout_arg,
+            &stderr_arg,
             &device,
             BUNDLE_ID,
         ])
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("launch iOS AOT app with console capture");
+        .output()
+        .expect("launch iOS AOT app with redirected output");
+    assert_success(&launch_output, "launch iOS AOT app in Simulator");
 
-    let (sender, receiver) = mpsc::channel();
-    let stdout_reader = read_console_stream(
-        launch.stdout.take().expect("capture Simulator stdout"),
-        true,
-        sender.clone(),
-    );
-    let stderr_reader = read_console_stream(
-        launch.stderr.take().expect("capture Simulator stderr"),
-        false,
-        sender.clone(),
-    );
-    drop(sender);
-
-    let deadline = Instant::now() + Duration::from_secs(30);
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let mut closed_streams = 0;
-    while Instant::now() < deadline && closed_streams < 2 {
-        match receiver.recv_timeout(Duration::from_millis(100)) {
-            Ok((is_stdout, Some(data))) => {
-                if is_stdout {
-                    stdout.extend(data);
-                } else {
-                    stderr.extend(data);
-                }
-            }
-            Ok((_, None)) => closed_streams += 1,
-            Err(mpsc::RecvTimeoutError::Timeout) => {}
-            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+    // `simctl launch` returns as soon as the app has been spawned, while the guest may still be
+    // starting up, so poll the redirected streams until both messages arrive.
+    let deadline = Instant::now() + Duration::from_secs(60);
+    let (stdout, stderr) = loop {
+        let stdout = read_files(&stdout_paths);
+        let stderr = read_files(&stderr_paths);
+        if contains_guest_messages(&stdout, &stderr) || Instant::now() >= deadline {
+            break (stdout, stderr);
         }
-        if contains_guest_messages(&stdout, &stderr) {
-            break;
-        }
-        if launch
-            .try_wait()
-            .expect("check Simulator launch process")
-            .is_some()
-            && closed_streams == 2
-        {
-            break;
-        }
-    }
+        thread::sleep(Duration::from_millis(100));
+    };
 
     let _ = simctl(&["terminate", &device, BUNDLE_ID]);
-    if launch
-        .try_wait()
-        .expect("check Simulator launch process")
-        .is_none()
-    {
-        let _ = launch.kill();
-    }
-    let _ = launch.wait();
-    stdout_reader.join().expect("join Simulator stdout reader");
-    stderr_reader.join().expect("join Simulator stderr reader");
-    while let Ok((is_stdout, data)) = receiver.try_recv() {
-        if let Some(data) = data {
-            if is_stdout {
-                stdout.extend(data);
-            } else {
-                stderr.extend(data);
-            }
-        }
+    for path in stdout_paths.iter().chain(stderr_paths.iter()) {
+        let _ = std::fs::remove_file(path);
     }
     let _ = simctl(&["shutdown", &device]);
 
     let stdout = String::from_utf8_lossy(&stdout);
     let stderr = String::from_utf8_lossy(&stderr);
     let combined = format!("{stdout}\n{stderr}");
+    let launch_details = format!(
+        "launch stdout:\n{}\nlaunch stderr:\n{}",
+        String::from_utf8_lossy(&launch_output.stdout),
+        String::from_utf8_lossy(&launch_output.stderr),
+    );
     assert!(
         combined.contains("guest stdout"),
-        "guest stdout not found in iOS Simulator console output:\n{combined}"
+        "guest stdout not found in iOS Simulator console output:\n{combined}\n{launch_details}"
     );
     assert!(
         combined.contains("guest stderr"),
-        "guest stderr not found in iOS Simulator console output:\n{combined}"
+        "guest stderr not found in iOS Simulator console output:\n{combined}\n{launch_details}"
     );
 }
 
@@ -182,30 +169,31 @@ fn booted_or_available_iphone() -> String {
     device
 }
 
-fn read_console_stream<R: Read + Send + 'static>(
-    mut stream: R,
-    is_stdout: bool,
-    sender: mpsc::Sender<(bool, Option<Vec<u8>>)>,
-) -> thread::JoinHandle<()> {
-    thread::spawn(move || {
-        let mut buffer = [0u8; 1024];
-        loop {
-            match stream.read(&mut buffer) {
-                Ok(0) | Err(_) => {
-                    let _ = sender.send((is_stdout, None));
-                    break;
-                }
-                Ok(size) => {
-                    if sender
-                        .send((is_stdout, Some(buffer[..size].to_vec())))
-                        .is_err()
-                    {
-                        break;
-                    }
-                }
-            }
+fn simulator_data_dir(device: &str) -> std::path::PathBuf {
+    let output = simctl(&["getenv", device, "HOME"]);
+    if output.status.success() {
+        let path = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+        if !path.is_empty() {
+            return std::path::PathBuf::from(path);
         }
-    })
+    }
+
+    std::path::PathBuf::from(std::env::var_os("HOME").expect("HOME is set"))
+        .join("Library/Developer/CoreSimulator/Devices")
+        .join(device)
+        .join("data")
+}
+
+fn read_files(paths: &[std::path::PathBuf]) -> Vec<u8> {
+    let mut data = Vec::new();
+    for path in paths {
+        match std::fs::read(path) {
+            Ok(mut contents) => data.append(&mut contents),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => panic!("read {}: {error}", path.display()),
+        }
+    }
+    data
 }
 
 fn contains_guest_messages(stdout: &[u8], stderr: &[u8]) -> bool {
