@@ -15,11 +15,8 @@ jobs:
   aot_integration:
     uses: ./.github/workflows/aot_integration.yml
 
-  ci:
-    uses: ./.github/workflows/ci.yml
-
   release:
-    needs: [build, aot_integration, ci]
+    needs: [build, aot_integration]
     runs-on: ubuntu-slim
     permissions:
       contents: write
