@@ -7,6 +7,7 @@ mod android_gen_key;
 mod hub;
 #[cfg(feature = "internal")]
 mod internal;
+mod json_api;
 mod licenses;
 #[cfg(feature = "run")]
 mod run;
@@ -73,21 +74,8 @@ enum Cli {
     /// Note that you can do the same using "keytool" and "openssl" utilities
     #[cfg(feature = "compile")]
     AndroidGenKey {
-        /// Path (usually with .p12 file extension) to put resulting PKCS12 keystore file to
-        output: PathBuf,
-        #[arg(long)]
-        alias: String,
-        #[arg(long)]
-        password: String,
-        /// Certificate common name
-        #[arg(long, default_value = "Android Release Key")]
-        common_name: String,
-        /// Certificate organization name
-        #[arg(long)]
-        organization_name: Option<String>,
-        /// Certificate country name (usually a two-letter code)
-        #[arg(long)]
-        country_name: Option<String>,
+        #[command(flatten)]
+        command: crate::android_gen_key::AndroidGenKeyCommand,
     },
     #[cfg(feature = "wasm-opt")]
     #[command(hide = true, disable_help_flag = true)]
@@ -106,6 +94,9 @@ enum Cli {
         #[arg(value_name = "PATH", required = true)]
         path: PathBuf,
     },
+    /// Invoke a command specified in first line in stdin, then output progress and result in stdout, line by line.
+    /// Each message is a JSON object
+    JsonApi,
 }
 
 pub fn main() -> anyhow::Result<()> {
@@ -162,23 +153,8 @@ pub fn main() -> anyhow::Result<()> {
             Ok(())
         }
         #[cfg(feature = "compile")]
-        Cli::AndroidGenKey {
-            output,
-            alias,
-            password,
-            common_name,
-            organization_name,
-            country_name,
-        } => {
-            crate::android_gen_key::AndroidKeygen {
-                output,
-                alias,
-                password,
-                common_name,
-                organization_name,
-                country_name,
-            }
-            .run()?;
+        Cli::AndroidGenKey { command } => {
+            command.run()?;
             Ok(())
         }
         #[cfg(feature = "wasm-opt")]
@@ -198,5 +174,6 @@ pub fn main() -> anyhow::Result<()> {
             std::fs::write(&path, &component)?;
             Ok(())
         }
+        Cli::JsonApi => crate::json_api::run(),
     }
 }

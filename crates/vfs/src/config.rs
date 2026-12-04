@@ -124,8 +124,16 @@ impl Config {
     }
 
     pub fn android_version_code(&self) -> anyhow::Result<u32> {
+        if self.version.major > 99 || self.version.minor > 99 || self.version.patch > 99 {
+            anyhow::bail!(
+                "Android version code overflow: {}.{}.{}",
+                self.version.major,
+                self.version.minor,
+                self.version.patch
+            );
+        }
         u32::try_from(
-            self.version.patch + self.version.minor * 1_000 + self.version.major * 1_000_000,
+            self.version.patch + self.version.minor * 100 + self.version.major * 100 * 100,
         )
         .context("Android version code overflow")
     }

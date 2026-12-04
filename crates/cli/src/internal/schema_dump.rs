@@ -1,4 +1,4 @@
-use clap::Args;
+use clap::Subcommand;
 use schemars::{
     Schema, SchemaGenerator,
     generate::SchemaSettings,
@@ -45,14 +45,37 @@ impl Transform for MyTransform {
     }
 }
 
-#[derive(Args, Debug, Clone)]
-pub struct InternalSchemaDumpCommand {}
+#[derive(Subcommand, Debug, Clone)]
+pub enum InternalSchemaDumpCommand {
+    WebrogueJson,
+    JsonApiRequest,
+    JsonApiResponse,
+}
+
 impl InternalSchemaDumpCommand {
     pub fn run(&self) -> anyhow::Result<()> {
-        let schema = SchemaGenerator::new(SchemaSettings::default().with_transform(MyTransform))
-            .root_schema_for::<webrogue_vfs::config::Config>();
+        match self {
+            InternalSchemaDumpCommand::WebrogueJson => {
+                let schema =
+                    SchemaGenerator::new(SchemaSettings::default().with_transform(MyTransform))
+                        .root_schema_for::<webrogue_vfs::config::Config>();
 
-        println!("{}", serde_json::to_string_pretty(&schema).unwrap());
+                println!("{}", serde_json::to_string_pretty(&schema).unwrap());
+            }
+            InternalSchemaDumpCommand::JsonApiRequest => {
+                let schema = SchemaGenerator::new(SchemaSettings::default())
+                    .root_schema_for::<crate::json_api::Request>();
+
+                println!("{}", serde_json::to_string_pretty(&schema).unwrap());
+            }
+            InternalSchemaDumpCommand::JsonApiResponse => {
+                let schema = SchemaGenerator::new(SchemaSettings::default())
+                    .root_schema_for::<webrogue_cli_goodies::JsonApiResponse>();
+
+                println!("{}", serde_json::to_string_pretty(&schema).unwrap());
+            }
+        }
+
         Ok(())
     }
 }

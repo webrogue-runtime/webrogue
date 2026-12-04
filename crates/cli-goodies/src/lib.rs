@@ -6,12 +6,16 @@ use std::{
     io::{IsTerminal, Write, stderr, stdin, stdout},
     sync::atomic::{AtomicBool, Ordering},
 };
+mod json_api;
 mod select;
 mod step;
 
 pub use inquire;
+pub use json_api::{JsonApiResponse, enable_json_api, is_json_api_enabled};
 pub use select::select;
 pub use step::{step, step_async};
+
+use crate::json_api::MessageLevel;
 
 pub fn write_error(err: &str) {
     if is_tty() {
@@ -28,16 +32,40 @@ pub fn write_error(err: &str) {
     }
 }
 pub fn error(message: &str) {
-    print_message("error", message, ContentStyle::new().red().bold());
+    print_message(
+        "error",
+        message,
+        ContentStyle::new().red().bold(),
+        MessageLevel::Error,
+    );
 }
 pub fn warning(message: &str) {
-    print_message("warning", message, ContentStyle::new().yellow().bold());
+    print_message(
+        "warning",
+        message,
+        ContentStyle::new().yellow().bold(),
+        MessageLevel::Warning,
+    );
 }
 pub fn note(message: &str) {
-    print_message("note", message, ContentStyle::new().cyan());
+    print_message(
+        "note",
+        message,
+        ContentStyle::new().cyan(),
+        MessageLevel::Note,
+    );
 }
 
-fn print_message(label: &str, message: &str, label_style: ContentStyle) {
+fn print_message(label: &str, message: &str, label_style: ContentStyle, level: MessageLevel) {
+    if crate::json_api::is_json_api_enabled() {
+        let response = crate::json_api::JsonApiResponse::Message {
+            level,
+            text: format!("{}: {}", label, message),
+        };
+        response.write();
+        return;
+    }
+
     let mut stderr = stderr().lock();
     if is_tty() {
         let _ = crossterm::execute!(
@@ -60,7 +88,9 @@ fn print_message(label: &str, message: &str, label_style: ContentStyle) {
 }
 
 pub fn disable_raw_mode() {
-    let _ = crossterm::terminal::disable_raw_mode();
+    if !crate::json_api::is_json_api_enabled() {
+        let _ = crossterm::terminal::disable_raw_mode();
+    }
 }
 
 static IS_INITED: AtomicBool = AtomicBool::new(false);

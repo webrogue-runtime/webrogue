@@ -5479,7 +5479,7 @@ dependencies = [
  "tokio-native-tls",
  "tokio-rustls",
  "tower",
- "tower-http 0.6.11",
+ "tower-http",
  "tower-service",
  "url",
  "wasm-bindgen",
@@ -7161,21 +7161,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tower-http"
-version = "0.7.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "08a05a66a4fdd61cbbe0a1d755ffe0ca6aba159dd4820936a0ff8a8278245b9c"
-dependencies = [
- "bitflags 2.13.2",
- "bytes",
- "http",
- "percent-encoding",
- "pin-project-lite",
- "tower-layer",
- "tower-service",
-]
-
-[[package]]
 name = "tower-layer"
 version = "0.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8274,7 +8259,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -8285,7 +8270,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-android"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "android-activity",
  "android_logger",
@@ -8309,7 +8294,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-android-apk"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "crc32fast",
@@ -8326,7 +8311,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-android-launcher"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "android-activity",
  "android_logger",
@@ -8350,13 +8335,14 @@ dependencies = [
 
 [[package]]
 name = "webrogue-aot-compiler"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "clap",
  "object",
  "postcard",
  "reqwest",
+ "schemars",
  "semver",
  "serde",
  "tempfile",
@@ -8375,11 +8361,11 @@ dependencies = [
 
 [[package]]
 name = "webrogue-aot-data"
-version = "0.3.0"
+version = "0.3.1"
 
 [[package]]
 name = "webrogue-aot-lib"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "webrogue-common",
@@ -8393,7 +8379,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-cli"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -8429,24 +8415,27 @@ dependencies = [
 
 [[package]]
 name = "webrogue-cli-goodies"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "crossterm",
  "inquire",
+ "schemars",
+ "serde",
+ "serde_json",
  "spinners",
 ]
 
 [[package]]
 name = "webrogue-common"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "dirs",
 ]
 
 [[package]]
 name = "webrogue-debugger"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -8460,14 +8449,14 @@ dependencies = [
 
 [[package]]
 name = "webrogue-events"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
 ]
 
 [[package]]
 name = "webrogue-events-apigen"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -8476,7 +8465,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-events-macro"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "proc-macro2",
@@ -8486,7 +8475,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-gfx"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "ash",
@@ -8505,7 +8494,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-gfx-winit"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "ash",
@@ -8522,7 +8511,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-hub-client"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -8553,7 +8542,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-hub-debuggee"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -8576,7 +8565,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-icons"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "ico",
@@ -8588,7 +8577,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-ios"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "webrogue-gfx",
@@ -8602,7 +8591,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-launcher"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -8627,7 +8616,7 @@ dependencies = [
  "tokio-stream",
  "tokio-tungstenite",
  "tokio-util",
- "tower-http 0.7.1",
+ "tower-http",
  "tower-service",
  "tracing",
  "webrogue-gfx",
@@ -8644,7 +8633,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-launcher-dev"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "gtk",
  "tracing",
@@ -8688,11 +8677,11 @@ dependencies = [
 
 [[package]]
 name = "webrogue-licenses"
-version = "0.3.0"
+version = "0.3.1"
 
 [[package]]
 name = "webrogue-lld"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "reqwest",
@@ -8700,7 +8689,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-macos"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "webrogue-gfx",
@@ -8711,7 +8700,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-vfs"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "image",
@@ -8727,7 +8716,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-virgl"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "ash",
  "bindgen",
@@ -8742,7 +8731,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-wasm-processing"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "tempfile",
@@ -8753,7 +8742,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-wasmtime"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "futures",
@@ -8774,7 +8763,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-wasmtime-common"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "wasmtime",
 ]
@@ -8803,7 +8792,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-wrapp"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "webrogue-common",
@@ -8812,7 +8801,7 @@ dependencies = [
 
 [[package]]
 name = "webrogue-wrapp-reader"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "base64 0.23.1",

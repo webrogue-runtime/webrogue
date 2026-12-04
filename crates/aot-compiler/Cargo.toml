@@ -36,3 +36,4 @@ webrogue-cli-goodies = { workspace = true }
 tempfile = { workspace = true }
 semver = { workspace = true, default-features = false }
 reqwest = { workspace = true, optional = true }
+schemars = { workspace = true }

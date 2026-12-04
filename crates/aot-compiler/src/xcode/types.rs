@@ -1,7 +1,9 @@
 use clap::ValueEnum;
+use schemars::JsonSchema;
+use serde::Deserialize;
 use webrogue_vfs::config::Config;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
 pub enum Configuration {
     Debug,
     Release,

@@ -9,6 +9,8 @@ interface types {
 		name: string,
 		id: string,
 		version: string,
+		window-light-icon-data-url: option<string>,
+		window-dark-icon-data-url: option<string>,
 		windows-icon-data-url: string,
 		android-light-icon-data-url: string,
 		android-light-background-data-url: string,

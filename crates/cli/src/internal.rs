@@ -28,7 +28,7 @@ pub enum InternalCommand {
     },
     #[cfg(feature = "internal-schema-dump")]
     SchemaDump {
-        #[command(flatten)]
+        #[command(subcommand)]
         command: InternalSchemaDumpCommand,
     },
 }
