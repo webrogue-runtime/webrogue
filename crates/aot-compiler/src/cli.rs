@@ -1,8 +1,11 @@
 use clap::Subcommand;
+use schemars::JsonSchema;
+use serde::Deserialize;
 
-#[derive(Subcommand, Debug, Clone)]
+#[derive(Subcommand, Debug, Clone, Deserialize, JsonSchema)]
 pub enum Commands {
     /// Build Linux executable
+    #[serde(rename = "linux")]
     Linux {
         /// Path to WRAPP file
         wrapp_path: std::path::PathBuf,
@@ -18,6 +21,7 @@ pub enum Commands {
         arch: Option<crate::linux::LinuxArch>,
     },
     /// Build Android app using Gradle project
+    #[serde(rename = "android")]
     Android {
         /// Path to WRAPP file
         wrapp_path: std::path::PathBuf,
@@ -70,6 +74,7 @@ pub enum Commands {
         experimental_no_gradle: bool,
     },
     /// Build Windows app
+    #[serde(rename = "windows")]
     Windows {
         /// Path to WRAPP file
         wrapp_path: std::path::PathBuf,
@@ -95,6 +100,7 @@ pub enum Commands {
         // vulkan_fallback: Option<crate::windows::VulkanFallback>,
     },
     /// Xcode-related commands
+    #[serde(rename = "xcode")]
     Xcode {
         /// Path to WRAPP file
         wrapp_path: std::path::PathBuf,

@@ -1,4 +1,6 @@
 use clap::Subcommand;
+use schemars::JsonSchema;
+use serde::Deserialize;
 use std::{fs::File, io::Write as _};
 use webrogue_cli_goodies::step;
 use webrogue_vfs::{ArchiveOptions, VFS, archive_to_file, config::Requirement};
@@ -10,7 +12,7 @@ mod icons;
 mod object;
 mod types;
 
-#[derive(Subcommand, Debug, Clone)]
+#[derive(Subcommand, Debug, Clone, Deserialize, JsonSchema)]
 pub enum XcodeCommands {
     /// Build macOS app
     Macos {

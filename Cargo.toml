@@ -60,7 +60,7 @@ clap = { workspace = true, features = ["derive"] }
 tempfile.workspace = true
 
 [workspace.package]
-version = "0.3.0"
+version = "0.3.1"
 authors = ["Artem Borovik"]
 license = "Apache-2.0 WITH LLVM-exception"
 edition = "2024"

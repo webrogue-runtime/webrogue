@@ -2,14 +2,18 @@ mod link;
 
 use std::io::{Seek, Write};
 
+use schemars::JsonSchema;
+use serde::Deserialize;
 use webrogue_cli_goodies::step;
 use webrogue_vfs::{ArchiveOptions, VFS, archive};
 
 use crate::aot_artifacts::{AotArtifactType, LinuxArchLibC, VulkanPresence};
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
 pub enum LibC {
+    #[serde(rename = "glibc")]
     GLibC,
+    #[serde(rename = "musl")]
     Musl,
 }
 
@@ -35,9 +39,11 @@ impl clap::ValueEnum for LibC {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
 pub enum LinuxArch {
+    #[serde(rename = "x86_64")]
     X86_64,
+    #[serde(rename = "aarch64")]
     AArch64,
 }
 

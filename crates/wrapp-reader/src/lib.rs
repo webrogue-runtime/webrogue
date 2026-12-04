@@ -37,6 +37,14 @@ fn extract_config(vfs: VFS) -> anyhow::Result<vscode::example::types::AnalyzeOut
         id: config.id.clone(),
         name: config.name.clone(),
         version: config.version.to_string(),
+        window_light_icon_data_url: vfs
+            .get_window_icon(false)
+            .map(|icon| as_data_url(&DynamicImage::ImageRgba8(icon)).map(Some))
+            .unwrap_or(Ok(None))?,
+        window_dark_icon_data_url: vfs
+            .get_window_icon(true)
+            .map(|icon| as_data_url(&DynamicImage::ImageRgba8(icon)).map(Some))
+            .unwrap_or(Ok(None))?,
         windows_icon_data_url: as_data_url(&icons_data.windows_icon()?)?,
         android_light_icon_data_url: as_data_url(&insetted_foreground_image(
             android_light_icon_config,

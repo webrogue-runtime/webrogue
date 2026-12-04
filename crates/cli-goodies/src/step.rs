@@ -7,6 +7,8 @@ use std::{
 
 use spinners::{Spinner, Spinners};
 
+use crate::JsonApiResponse;
+
 static IS_DIRTY: AtomicBool = AtomicBool::new(false);
 static IS_STEP: AtomicBool = AtomicBool::new(true);
 
@@ -35,7 +37,13 @@ pub async fn step_async<T, E>(
 
 fn step_start(message: String) -> StepState {
     let start_time = Instant::now();
-    let spinner = if crate::is_tty() {
+    let spinner = if crate::json_api::is_json_api_enabled() {
+        JsonApiResponse::Step {
+            text: message.clone(),
+        }
+        .write();
+        None
+    } else if crate::is_tty() {
         // let _ = crossterm::execute!(stdout(), crossterm::cursor::Hide);
         Some(Spinner::new(Spinners::Dots10, format!("{}...", message)))
     } else {
@@ -68,7 +76,7 @@ fn step_stop(state: StepState, is_ok: bool) {
             if is_ok { "✓" } else { "✗" },
             format!("{}...{}", state.message, time),
         );
-    } else {
+    } else if !crate::json_api::is_json_api_enabled() {
         if is_dirty {
             print!("{}...", state.message);
         }

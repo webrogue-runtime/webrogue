@@ -1,15 +1,33 @@
+use schemars::JsonSchema;
+use serde::Deserialize;
+
 use crate::utils::lock_build_dir;
 
 mod apk;
 mod gradle;
 pub(crate) mod link;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, clap::ValueEnum, Eq, Hash, PartialOrd, Ord)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    PartialEq,
+    clap::ValueEnum,
+    Eq,
+    Hash,
+    PartialOrd,
+    Ord,
+    Deserialize,
+    JsonSchema,
+)]
 pub enum AndroidArch {
     #[default]
     #[value(name = "aarch64")]
+    #[serde(rename = "aarch64")]
     AArch64,
     #[value(name = "x86_64")]
+    #[serde(rename = "x86_64")]
     X86_64,
 }
 

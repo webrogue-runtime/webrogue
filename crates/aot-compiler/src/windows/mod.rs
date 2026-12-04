@@ -3,6 +3,8 @@ use std::{
     path::PathBuf,
 };
 
+use schemars::JsonSchema;
+use serde::Deserialize;
 use webrogue_cli_goodies::step;
 use webrogue_vfs::{ArchiveOptions, VFS, archive};
 
@@ -11,9 +13,11 @@ use crate::{
     utils::{TemporaryFile, path_arg, path_arg_nocheck},
 };
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
 pub enum WindowsArch {
+    #[serde(rename = "x86_64")]
     X86_64,
+    #[serde(rename = "aarch64")]
     AArch64,
 }
 
