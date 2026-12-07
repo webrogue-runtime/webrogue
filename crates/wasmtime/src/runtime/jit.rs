@@ -17,7 +17,7 @@ impl JitRuntime {
             base,
             #[cfg(feature = "cache")]
             jit_cache_config: None,
-            jit_profile: JitProfile::FastExecution,
+            jit_profile: JitProfile::FastCompilation,
             is_panic_allowed: false,
         }
     }
@@ -105,6 +105,7 @@ impl JitRuntime {
             }
             JitProfile::FastCompilation => {
                 config
+                    .strategy(wasmtime::Strategy::Winch)
                     .cranelift_opt_level(wasmtime::OptLevel::Speed)
                     .cranelift_regalloc_algorithm(wasmtime::RegallocAlgorithm::SinglePass)
                     .compiler_inlining(Inlining::Intrinsics)

@@ -34,9 +34,98 @@ export type RuntimeHost = {
   vfsChildren(
     handle: number,
   ): { name: string; directory: boolean }[] | { err: string };
+  wrappConfig(): string | undefined;
 };
 
 declare const webrogueWorker: RuntimeHost;
+
+type PersistentStorageConfig = {
+  name: string;
+  mapped_path: string;
+};
+
+type WrappConfig = {
+  id: string;
+  args?: string[];
+  env?: Record<string, string>;
+  filesystem?: {
+    persistent?: PersistentStorageConfig[];
+  };
+};
+
+let persistentFilesystem: filesystem.OpfsFilesystemAdapter | undefined;
+
+function readWrappConfig(): WrappConfig {
+  const configJson = webrogueWorker.wrappConfig();
+  if (configJson === undefined) {
+    throw new Error("WRAPP configuration is unavailable");
+  }
+  return JSON.parse(configJson) as WrappConfig;
+}
+
+/**
+ * Mount the WRAPP's persistent storages.
+ *
+ * The desktop runtime creates a directory per storage under
+ * `<app-id>/persistent/` and preopens it read-write at the configured mapped
+ * path. Browsers have no host filesystem, so those directories live in the
+ * Origin Private File System instead. The OPFS adapter keeps descriptors
+ * synchronous for the guest and flushes mutations back to OPFS shortly after
+ * they happen, so the data survives reloads just like it does between desktop
+ * runs.
+ */
+async function configurePersistentStorage(config: WrappConfig): Promise<void> {
+  const persistent = config.filesystem?.persistent ?? [];
+  if (persistent.length === 0) {
+    return;
+  }
+
+  if (navigator.storage?.getDirectory === undefined) {
+    throw new Error(
+      "this browser does not support persistent storage (Origin Private File System is unavailable)",
+    );
+  }
+
+  const root = await navigator.storage.getDirectory();
+  const appRoot = await root.getDirectoryHandle(config.id, { create: true });
+  const persistentRoot = await appRoot.getDirectoryHandle("persistent", {
+    create: true,
+  });
+
+  const adapter = new filesystem.OpfsFilesystemAdapter();
+  persistentFilesystem = adapter;
+
+  // A storage name may be mounted at several guest paths, so load each OPFS
+  // directory once and share its capability between the preopens.
+  const capabilities = new Map<
+    string,
+    Awaited<ReturnType<typeof filesystem.loadOpfsCapability>>
+  >();
+  for (const persistentStorage of persistent) {
+    let capability = capabilities.get(persistentStorage.name);
+    if (capability === undefined) {
+      const directory = await persistentRoot.getDirectoryHandle(
+        persistentStorage.name,
+        { create: true },
+      );
+      capability = await filesystem.loadOpfsCapability(directory);
+      capabilities.set(persistentStorage.name, capability);
+    }
+    filesystem._addPreopenWithAdapter(
+      `/${persistentStorage.mapped_path}`,
+      adapter,
+      capability,
+    );
+  }
+}
+
+async function flushPersistentStorage(): Promise<void> {
+  const adapter = persistentFilesystem;
+  persistentFilesystem = undefined;
+  if (adapter !== undefined) {
+    await adapter.dispose();
+  }
+}
 
 const TerminalOutput = terminalOutput.TerminalOutput;
 
@@ -318,7 +407,6 @@ class VfsDescriptor {
   }
 
   [symbolDispose]() {
-    const handle = windowHandle(this);
     webrogueWorker.vfsDrop(this.handle);
   }
 }
@@ -384,9 +472,19 @@ type GeneratedModule = {
 };
 
 export async function runGuest(componentBytes: Uint8Array): Promise<void> {
-  _setArgs([]);
-  _setEnv({});
+  const config = readWrappConfig();
+  _setArgs(config.args ?? []);
+  _setEnv(config.env ?? {});
 
+  try {
+    await configurePersistentStorage(config);
+    await runGuestComponent(componentBytes);
+  } finally {
+    await flushPersistentStorage();
+  }
+}
+
+async function runGuestComponent(componentBytes: Uint8Array): Promise<void> {
   const generated = await transpile(componentBytes, {
     name: "main",
     map: [],

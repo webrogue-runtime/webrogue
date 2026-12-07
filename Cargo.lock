@@ -8794,6 +8794,7 @@ dependencies = [
  "console_error_panic_hook",
  "js-sys",
  "parking_lot 0.13.0",
+ "serde_json",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wasm_thread",

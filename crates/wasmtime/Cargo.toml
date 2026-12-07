@@ -7,7 +7,7 @@ edition.workspace = true
 rust-version.workspace = true
 
 [features]
-jit = ["wasmtime/cranelift", "wasmtime/parallel-compilation", "wasmtime/addr2line", "dep:tempfile"]
+jit = ["wasmtime/cranelift", "wasmtime/winch", "wasmtime/parallel-compilation", "wasmtime/addr2line", "dep:tempfile"]
 aot = ["dep:webrogue-aot-data"]
 cache = ["wasmtime/cache"] # TODO "wasmtime/incremental-cache"
 debug = ["jit", "wasmtime/debug", "dep:webrogue-debugger"] # , "wasmtime/debug-builtins"
