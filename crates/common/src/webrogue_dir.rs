@@ -27,3 +27,7 @@ pub fn cli_dir(is_local: bool) -> PathBuf {
     };
     data_dir.join(CLI_DIR_NAME)
 }
+
+pub fn persistent_dir(is_local: bool) -> PathBuf {
+    cli_dir(is_local).join("data")
+}
