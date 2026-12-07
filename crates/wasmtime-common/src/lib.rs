@@ -5,7 +5,8 @@ pub fn base_config() -> wasmtime::Config {
         .wasm_exceptions(true)
         .memory_may_move(false)
         .macos_use_mach_ports(false)
-        .wasm_component_model_threading(true);
+        .wasm_component_model_threading(true)
+        .gc_support(true);
     config
 }
 

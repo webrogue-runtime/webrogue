@@ -1,8 +1,7 @@
-use std::{io::SeekFrom, path::PathBuf};
+use std::{fs::File, io::SeekFrom, path::PathBuf};
 
 use anyhow::Context as _;
 use clap::Subcommand;
-use tempfile::NamedTempFile;
 use tokio::io::{AsyncReadExt as _, AsyncSeekExt as _};
 use webrogue_hub_client::{
     api_base_path::http_api_url,
@@ -60,35 +59,28 @@ pub async fn run(command: &WrappCommand, api_key: &str) -> anyhow::Result<()> {
             id,
         } => {
             let wrapp_path = wrapp_path.clone();
-            let (packed_wrapp_path, wrapp_name) =
+            let (packed_wrapp, wrapp_name) =
                 webrogue_cli_goodies::step_async("Packing WRAPP file".to_string(), async move {
-                    tokio::task::spawn_blocking(
-                        move || -> anyhow::Result<(NamedTempFile, String)> {
-                            let vfs = webrogue_vfs::VFS::build_from_path(&wrapp_path)?;
-                            let mut packed_wrapp_path = NamedTempFile::new_in(
-                                wrapp_path
-                                    .parent()
-                                    .ok_or_else(|| anyhow::anyhow!("Path error"))?,
-                            )?;
-                            webrogue_vfs::archive(
-                                &vfs,
-                                &mut packed_wrapp_path,
-                                ArchiveOptions { keep_wasm: true },
-                            )?;
-                            Ok((packed_wrapp_path, vfs.config().name.clone()))
-                        },
-                    )
+                    tokio::task::spawn_blocking(move || -> anyhow::Result<(File, String)> {
+                        let vfs = webrogue_vfs::VFS::build_from_path(&wrapp_path)?;
+                        let mut packed_wrapp = tempfile::tempfile()?;
+                        webrogue_vfs::archive(
+                            &vfs,
+                            &mut packed_wrapp,
+                            ArchiveOptions { keep_wasm: true },
+                        )?;
+                        Ok((packed_wrapp, vfs.config().name.clone()))
+                    })
                     .await?
                 })
                 .await?;
             upload(
                 &configuration,
-                packed_wrapp_path.path(),
+                packed_wrapp,
                 name.as_deref().unwrap_or(&wrapp_name),
                 id.as_deref(),
             )
             .await?;
-            drop(packed_wrapp_path);
             Ok(())
         }
         WrappCommand::Download { id, output } => {
@@ -109,24 +101,18 @@ fn configuration(api_key: &str) -> Configuration {
 
 async fn upload(
     configuration: &Configuration,
-    wrapp_path: &std::path::Path,
+    wrapp_file: File,
     name: &str,
     replace_id: Option<&str>,
 ) -> anyhow::Result<()> {
-    let (mut file, size) =
-        webrogue_cli_goodies::step_async("Opening WRAPP file".to_string(), async {
-            let file = tokio::fs::File::open(wrapp_path)
-                .await
-                .with_context(|| format!("Unable to open {}", wrapp_path.display()))?;
-            let size = file
-                .metadata()
-                .await
-                .with_context(|| format!("Unable to stat {}", wrapp_path.display()))?
-                .len() as i64;
-            anyhow::ensure!(size > 0, "{} is empty", wrapp_path.display());
-            Ok::<_, anyhow::Error>((file, size))
-        })
-        .await?;
+    let mut file = tokio::fs::File::from_std(wrapp_file);
+    file.seek(SeekFrom::Start(0)).await?;
+    let size = file
+        .metadata()
+        .await
+        .context("Unable to stat temporary WRAPP file")?
+        .len() as i64;
+    anyhow::ensure!(size > 0, "temporary WRAPP file is empty");
 
     let created = if let Some(id) = replace_id {
         let _ = default_api::abort_wrapp_upload(configuration, id).await;
