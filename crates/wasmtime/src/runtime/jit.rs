@@ -131,6 +131,13 @@ impl JitRuntime {
             .reader()
             .map_err(|_| anyhow::anyhow!("Unable to read WASM binary in VFS"))?
             .read_to_end(&mut component)?;
+        if matches!(self.jit_profile, JitProfile::FastExecution) {
+            let dir = tempfile::tempdir()?;
+            let tmp1 = dir.path().join("in.wasm");
+            let tmp2 = dir.path().join("out.wasm");
+            component =
+                webrogue_wasm_processing::optimize(&component, &tmp1, &tmp2)?.unwrap_or(component);
+        }
         let component = webrogue_wasm_processing::compose(component)?;
         let component = wasmtime::component::Component::from_binary(&engine, &component)?;
         run_component(self.base, engine, component).await

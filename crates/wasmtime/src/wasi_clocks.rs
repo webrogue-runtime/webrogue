@@ -2,6 +2,9 @@ use wasmtime::component::{HasData, Linker};
 
 use crate::wasi_clocks::generated::wasi::clocks::monotonic_clock::{Duration, Mark};
 
+// Just in case
+const SPEED_MULTIPLIER: f32 = 1.0;
+
 mod generated {
     wasmtime::component::bindgen!({
         path: "../../wit",
@@ -42,6 +45,7 @@ impl<'a> generated::wasi::clocks::monotonic_clock::Host for WasiClocksCtxView<'a
     fn now(&mut self) -> wasmtime::Result<Mark> {
         Ok(tokio_hrtime::Instant::now()
             .duration_since(*self.ctx.get_start())
+            .mul_f32(SPEED_MULTIPLIER)
             .as_nanos()
             .try_into()?)
     }
@@ -59,13 +63,19 @@ impl<T> generated::wasi::clocks::monotonic_clock::HostWithStore<T> for WasiClock
     ) -> wasmtime::Result<()> {
         let start = accessor.with(|mut access| *access.get().ctx.get_start());
 
-        let now = tokio_hrtime::Instant::now().duration_since(start);
+        let now = tokio_hrtime::Instant::now()
+            .duration_since(start)
+            .mul_f32(SPEED_MULTIPLIER);
         let when = tokio_hrtime::Duration::from_nanos(when);
 
         if when > now {
-            tokio_hrtime::sleep_until(start.checked_add(when).ok_or_else(|| {
-                wasmtime::format_err!("Webrogue WasiClocks overflowed on wait_until")
-            })?)
+            tokio_hrtime::sleep_until(
+                start
+                    .checked_add(when.div_f32(SPEED_MULTIPLIER))
+                    .ok_or_else(|| {
+                        wasmtime::format_err!("Webrogue WasiClocks overflowed on wait_until")
+                    })?,
+            )
             .await;
         }
 
@@ -77,7 +87,10 @@ impl<T> generated::wasi::clocks::monotonic_clock::HostWithStore<T> for WasiClock
         how_long: Duration,
     ) -> wasmtime::Result<()> {
         if how_long > 0 {
-            tokio_hrtime::sleep(tokio_hrtime::Duration::from_nanos(how_long)).await;
+            tokio_hrtime::sleep(
+                tokio_hrtime::Duration::from_nanos(how_long).div_f32(SPEED_MULTIPLIER),
+            )
+            .await;
         }
         Ok(())
     }

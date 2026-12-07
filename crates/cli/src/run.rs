@@ -19,6 +19,8 @@ pub struct RunCommand {
     /// Replace mouse events with touch events
     #[arg(long)]
     simulate_touch: bool,
+    #[arg(long)]
+    optimized: bool,
 }
 
 impl RunCommand {
@@ -74,12 +76,13 @@ impl RunCommand {
             });
         }
         let gdb_port = self.gdb_port;
+        let optimized = self.optimized;
 
         gfx_builder.run(
             move |gfx_system| -> anyhow::Result<()> {
                 webrogue_wasmtime::block_on_default_executor(async {
                     let persistent_path = webrogue_common::wrapp_persistent_dir_path(
-                        &webrogue_common::cli_dir(true),
+                        &webrogue_common::persistent_dir(true),
                         &config.id,
                     );
 
@@ -102,6 +105,11 @@ impl RunCommand {
                             )
                             .jit_profile(webrogue_wasmtime::JitProfile::Debug);
                     }
+                    if optimized {
+                        anyhow::ensure!(gdb_port.is_none(), "Can't debug with optimizations");
+                        runtime.jit_profile(webrogue_wasmtime::JitProfile::FastExecution);
+                    }
+
                     runtime.run().await
                 })
             },
