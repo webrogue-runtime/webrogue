@@ -7,7 +7,7 @@ edition.workspace = true
 rust-version.workspace = true
 
 [features]
-jit = ["wasmtime/cranelift", "wasmtime/parallel-compilation", "wasmtime/addr2line"]
+jit = ["wasmtime/cranelift", "wasmtime/parallel-compilation", "wasmtime/addr2line", "dep:tempfile"]
 aot = ["dep:webrogue-aot-data"]
 cache = ["wasmtime/cache"] # TODO "wasmtime/incremental-cache"
 debug = ["jit", "wasmtime/debug", "dep:webrogue-debugger"] # , "wasmtime/debug-builtins"
@@ -28,6 +28,7 @@ webrogue-aot-data = { workspace = true, optional = true }
 futures = { workspace = true }
 webrogue-common = { workspace = true, optional = true }
 tokio-hrtime = { workspace = true }
+tempfile = { workspace = true, optional = true }
 
 [target.'cfg(target = "android")'.dependencies]
 # seccomp messes with raw syscalls, so lets use libc
