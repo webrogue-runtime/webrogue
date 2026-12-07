@@ -72,6 +72,12 @@ pub fn vfs_root() -> Option<u32> {
     Some(insert(fd))
 }
 
+#[wasm_bindgen(js_name = wrappConfig)]
+pub fn wrapp_config() -> Option<String> {
+    let archive = crate::ARCHIVE.lock().unwrap().as_ref().cloned()?;
+    serde_json::to_string(archive.vfs().config()).ok()
+}
+
 #[wasm_bindgen(js_name = vfsOpen)]
 pub fn vfs_open(handle: u32, path: String) -> JsValue {
     let Some(fd) = descriptor_of(handle) else {
