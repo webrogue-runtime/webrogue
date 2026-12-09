@@ -41,6 +41,13 @@ fn main() {
             target_env.as_str(),
         ) {
             ("linux", "x86_64", "gnu") => Target::X86_64LinuxGNU,
+            ("linux", "aarch64", "gnu") => Target::Aarch64LinuxGNU,
+            ("linux", "x86_64", "musl") => Target::X86_64LinuxMUSL,
+            ("linux", "aarch64", "musl") => Target::Aarch64LinuxMUSL,
+            ("windows", "x86_64", "msvc") => Target::x86_64WindowsMSVC,
+            ("windows", "aarch64", "msvc") => Target::Aarch64WindowsMSVC,
+            ("macos", "x86_64", "") => Target::x86_64AppleDarwin,
+            ("macos", "aarch64", "") => Target::ARM64AppleDarwin,
             _ => unimplemented!(
                 "Unknown target: (\"{}\", \"{}\", \"{}\")",
                 target_os,
