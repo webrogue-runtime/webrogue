@@ -18,6 +18,7 @@ pub enum Request {
     },
 }
 
+#[allow(unreachable_code)]
 pub fn run() -> anyhow::Result<()> {
     enable_json_api();
     let mut request = "".to_string();

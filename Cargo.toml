@@ -57,6 +57,7 @@ clap = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
 tempfile.workspace = true
+webrogue-vfs = { workspace = true, features = ["archive"] }
 
 [workspace.package]
 version = "0.3.1"

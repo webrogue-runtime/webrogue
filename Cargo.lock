@@ -8283,6 +8283,7 @@ dependencies = [
  "tempfile",
  "webrogue-cli",
  "webrogue-cli-goodies",
+ "webrogue-vfs",
 ]
 
 [[package]]
