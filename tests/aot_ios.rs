@@ -1,4 +1,4 @@
-#![cfg(all(target_os = "macos", feature = "compile", feature = "llvm"))]
+#![cfg(all(target_os = "macos", feature = "compile"))]
 
 use std::{
     process::{Command, Output},
