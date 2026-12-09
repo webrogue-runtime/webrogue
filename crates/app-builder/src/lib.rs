@@ -12,8 +12,3 @@ pub use cli::*;
 
 #[cfg(feature = "internal-commands")]
 pub use internal_commands::InternalCommands;
-
-#[cfg(not(feature = "internal-commands"))]
-pub(crate) use utils::process_wasm;
-#[cfg(feature = "internal-commands")]
-pub use utils::process_wasm;
