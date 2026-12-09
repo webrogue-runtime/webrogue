@@ -61,7 +61,7 @@ jobs:
         if: matrix.libc == 'gnu'
         run: |
           test "$(uname -m)" = "${{ matrix.arch }}"
-          xvfb-run -a cargo test --locked --no-default-features --features compile,wasm-opt --test aot_desktop,aot
+          xvfb-run -a cargo test --locked --no-default-features --features compile,wasm-opt --test aot_desktop --test aot
 
       - name: Run native musl AOT tests
         if: matrix.libc == 'musl'
@@ -85,8 +85,7 @@ jobs:
               apk add --no-cache build-base ca-certificates cmake git libgcc libstdc++ pkgconf zlib \
                 libx11 libxrandr libxcursor libxinerama libxi libxfixes libxext libxcb \
                 libxkbcommon libxkbcommon-x11 libxscrnsaver
-              cargo test --locked --no-default-features --features compile,wasm-opt --test aot_desktop
-              cargo test --locked --no-default-features --features compile,wasm-opt --test aot
+              cargo test --locked --no-default-features --features compile,wasm-opt --test aot_desktop --test aot
             '
 
   aot_android:
@@ -198,8 +197,7 @@ jobs:
           )
           set CC=clang-cl
           set CXX=clang-cl
-          cargo test --locked --no-default-features --features compile,wasm-opt --target=${{ matrix.arch }}-pc-windows-msvc --test aot_desktop || exit /b 1
-          cargo test --locked --no-default-features --features compile,wasm-opt --target=${{ matrix.arch }}-pc-windows-msvc --test aot || exit /b 1
+          cargo test --locked --no-default-features --features compile,wasm-opt --target=${{ matrix.arch }}-pc-windows-msvc --test aot_desktop --test aot || exit /b 1
 
   aot_macos_ios:
     needs: aot_artifacts
