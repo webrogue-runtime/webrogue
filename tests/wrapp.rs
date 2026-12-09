@@ -8,7 +8,9 @@ fn empty_wrapp_is_stable() {
     webrogue_vfs::archive(
         &webrogue_vfs::VFS::build_real(&empty_webrogue_json_path).unwrap(),
         &mut empty_wrapp,
-        webrogue_vfs::ArchiveOptions { keep_wasm: true },
+        webrogue_vfs::ArchiveOptions {
+            wasm: webrogue_vfs::ArchiveWasmAction::Keep,
+        },
     )
     .unwrap();
 
@@ -38,7 +40,9 @@ fn wrapp_breeding() {
         webrogue_vfs::archive(
             &vfs,
             &mut wrapp,
-            webrogue_vfs::ArchiveOptions { keep_wasm: true },
+            webrogue_vfs::ArchiveOptions {
+                wasm: webrogue_vfs::ArchiveWasmAction::Keep,
+            },
         )
         .unwrap();
 
@@ -50,7 +54,9 @@ fn wrapp_breeding() {
         webrogue_vfs::archive(
             &new_vfs,
             &mut new_wrapp,
-            webrogue_vfs::ArchiveOptions { keep_wasm: true },
+            webrogue_vfs::ArchiveOptions {
+                wasm: webrogue_vfs::ArchiveWasmAction::Keep,
+            },
         )
         .unwrap();
 
