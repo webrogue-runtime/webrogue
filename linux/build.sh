@@ -7,18 +7,15 @@ ARCHES=$(uname -m)
 # COMPONENTS="template cli"
 
 cd "$REPO_ROOT"
-WRAPP_PATH=webrogue-sdk/examples/empty/empty.wrapp
+WRAPP_PATH=tests/fixtures/empty/webrogue.json
 
-if test -f $WRAPP_PATH
-then
-    for LIBC in gnu musl
+for LIBC in gnu musl
+do
+    for ARCH in x86_64 aarch64
     do
-        for ARCH in x86_64 aarch64
-        do
-            cargo run --release --features=internal-compile-object --no-default-features internal compile-object $WRAPP_PATH linux/empty.$LIBC.$ARCH.o $ARCH-linux-$LIBC
-        done
+        cargo run --release --features=internal-compile-object --no-default-features internal compile-object $WRAPP_PATH linux/empty.$LIBC.$ARCH.o $ARCH-linux-$LIBC
     done
-fi
+done
 
 docker --version | grep podman >/dev/null || {
     DOCKER_USER_FLAGS="-u $(id -u ${USER}):$(id -g ${USER})"
