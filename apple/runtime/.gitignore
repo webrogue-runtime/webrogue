@@ -8,3 +8,7 @@
 *.xcbkptlist
 /external/RepackedVK.xcframework/*
 !/external/RepackedVK.xcframework/Info.plist
+/macos/runner/aot.*.macosx.o
+/macos/runner/aot.swrapp
+/ios/runner/aot.*.*.o
+/ios/runner/aot.swrapp
