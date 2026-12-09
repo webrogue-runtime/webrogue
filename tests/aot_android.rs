@@ -1,9 +1,4 @@
-#![cfg(all(
-    target_os = "linux",
-    target_arch = "x86_64",
-    feature = "compile",
-    feature = "llvm"
-))]
+#![cfg(all(target_os = "linux", target_arch = "x86_64", feature = "compile",))]
 
 use std::{
     path::{Path, PathBuf},

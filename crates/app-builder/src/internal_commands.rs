@@ -8,43 +8,24 @@ pub enum InternalCommands {
         out_path: PathBuf,
         target: String,
     },
-    Object {
-        wrapp_path: PathBuf,
-        out_path: PathBuf,
-        target: String,
-    },
 }
 
 impl InternalCommands {
     pub fn run(&self) -> anyhow::Result<()> {
         match self {
-            InternalCommands::Object {
-                wrapp_path,
-                out_path,
-                target,
-            } => {
-                let wasm = crate::compile::process_wasm(wrapp_path, out_path)?;
-                crate::compile::compile_wrapp_to_object(
-                    &wasm,
-                    out_path,
-                    crate::Target::from_name(target)?,
-                    None,
-                    false,
-                )?;
-            }
             InternalCommands::AndroidSo {
                 wrapp_path,
                 out_path,
                 target,
             } => {
-                let target = crate::Target::from_name(target)?;
+                let target = webrogue_object_compiler::Target::from_name(target)?;
                 let object_file = crate::utils::TemporaryFile::new(
                     out_path.parent().ok_or(anyhow::anyhow!("Path error"))?,
                 )?;
-                let wasm = crate::compile::process_wasm(wrapp_path, out_path)?;
-                crate::compile::compile_wrapp_to_object(
+                let wasm = crate::utils::process_wasm(wrapp_path)?;
+                webrogue_object_compiler::compile_wrapp_to_object(
                     &wasm,
-                    object_file.path(),
+                    std::fs::File::create(object_file.path())?,
                     target,
                     None,
                     true,
@@ -52,8 +33,12 @@ impl InternalCommands {
                 crate::android::link::link(
                     &object_file,
                     match target {
-                        crate::Target::ARM64LinuxAndroid => crate::android::AndroidArch::AArch64,
-                        crate::Target::X86_64LinuxAndroid => crate::android::AndroidArch::X86_64,
+                        webrogue_object_compiler::Target::ARM64LinuxAndroid => {
+                            crate::android::AndroidArch::AArch64
+                        }
+                        webrogue_object_compiler::Target::X86_64LinuxAndroid => {
+                            crate::android::AndroidArch::X86_64
+                        }
                         _ => anyhow::bail!("Unsupported target for Android: {}", target),
                     },
                     out_path,

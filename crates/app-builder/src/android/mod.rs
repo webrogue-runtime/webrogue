@@ -1,5 +1,6 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
+use webrogue_object_compiler::Target;
 
 use crate::utils::lock_build_dir;
 
@@ -41,10 +42,10 @@ impl AndroidArch {
 }
 
 impl AndroidArch {
-    fn target(self) -> crate::Target {
+    fn target(self) -> Target {
         match self {
-            Self::AArch64 => crate::Target::ARM64LinuxAndroid,
-            Self::X86_64 => crate::Target::X86_64LinuxAndroid,
+            Self::AArch64 => Target::ARM64LinuxAndroid,
+            Self::X86_64 => Target::X86_64LinuxAndroid,
         }
     }
 

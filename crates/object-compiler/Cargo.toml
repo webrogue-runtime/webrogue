@@ -1,0 +1,17 @@
+[package]
+name = "webrogue-object-compiler"
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[features]
+
+[dependencies]
+object = { workspace = true, default-features = false, features = ['read_core', 'write_core', 'elf', 'macho', 'coff'] }
+anyhow = { workspace = true }
+webrogue-wasmtime-common = { workspace = true }
+wasmtime = { workspace = true, default-features = false, features = ["cranelift", "all-arch", "parallel-compilation", "cache", "anyhow"] }
+webrogue-vfs = { workspace = true }
+webrogue-wasm-processing = { workspace = true }

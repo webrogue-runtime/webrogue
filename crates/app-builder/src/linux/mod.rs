@@ -1,10 +1,14 @@
 mod link;
 
-use std::io::{Seek, Write};
+use std::{
+    fs::File,
+    io::{Seek, Write},
+};
 
 use schemars::JsonSchema;
 use serde::Deserialize;
 use webrogue_cli_goodies::step;
+use webrogue_object_compiler::{Target, compile_wrapp_to_object};
 use webrogue_vfs::{ArchiveOptions, VFS, archive};
 
 use crate::aot_artifacts::{AotArtifactType, LinuxArchLibC, VulkanPresence};
@@ -90,7 +94,7 @@ pub fn build_linux(
         VulkanPresence::Disabled
     };
     let wasm = step("Processing WASM code".to_owned(), || {
-        crate::compile::process_wasm(wrapp_file_path, output_file_path)
+        crate::utils::process_wasm(wrapp_file_path)
     })?;
     let arch_libc = LinuxArchLibC { arch, libc };
     let common_artifacts_dir = AotArtifactType::LinuxCommon(arch_libc).dir_path()?;
@@ -98,12 +102,12 @@ pub fn build_linux(
     match libc {
         LibC::GLibC => {
             step("Compiling AOT object".to_owned(), || {
-                crate::compile::compile_wrapp_to_object(
+                compile_wrapp_to_object(
                     &wasm,
-                    object_file.path(),
+                    File::create(object_file.path())?,
                     match &arch {
-                        LinuxArch::X86_64 => crate::Target::X86_64LinuxGNU,
-                        LinuxArch::AArch64 => crate::Target::Aarch64LinuxGNU,
+                        LinuxArch::X86_64 => Target::X86_64LinuxGNU,
+                        LinuxArch::AArch64 => Target::Aarch64LinuxGNU,
                     },
                     cache,
                     false,
@@ -121,12 +125,12 @@ pub fn build_linux(
         }
         LibC::Musl => {
             step("Compiling AOT object".to_owned(), || {
-                crate::compile::compile_wrapp_to_object(
+                compile_wrapp_to_object(
                     &wasm,
-                    object_file.path(),
+                    std::fs::File::create(object_file.path())?,
                     match &arch {
-                        LinuxArch::X86_64 => crate::Target::X86_64LinuxMUSL,
-                        LinuxArch::AArch64 => crate::Target::Aarch64LinuxMUSL,
+                        LinuxArch::X86_64 => Target::X86_64LinuxMUSL,
+                        LinuxArch::AArch64 => Target::Aarch64LinuxMUSL,
                     },
                     cache,
                     false,

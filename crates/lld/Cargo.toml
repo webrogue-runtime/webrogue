@@ -8,7 +8,15 @@ rust-version.workspace = true
 
 [dependencies]
 anyhow = { workspace = true }
+webrogue-aot-data = { workspace = true }
+wasmtime = { workspace = true, default-features = false, features = ["runtime", "anyhow"] }
+webrogue-wasmtime-common = { workspace = true }
+wasmtime-wasi = { workspace = true, default-features = false, features = ["p3"] }
+tokio = { workspace = true }
+tempfile = { workspace = true }
 
 [build-dependencies]
+cc = { workspace = true }
 reqwest = { workspace = true, features = ["blocking"] }
+webrogue-object-compiler = { workspace = true }
 anyhow = { workspace = true }

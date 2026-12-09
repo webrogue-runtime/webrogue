@@ -72,7 +72,7 @@ if is_component_selected("cli"):
         check(
             package="webrogue",
             target=target,
-            features=["run", "compile", "hub", "llvm"],
+            features=["run", "compile", "hub"],
             no_default_features=True,
         )
 

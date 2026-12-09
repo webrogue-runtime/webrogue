@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use anyhow::Context as _;
 use webrogue_android_apk::{ApkConfig, ApkContents, Library, ResFile, SigningKey};
 use webrogue_cli_goodies::step;
+use webrogue_object_compiler::compile_wrapp_to_object;
 use webrogue_vfs::{ArchiveOptions, VFS};
 
 use crate::{
@@ -66,7 +67,7 @@ pub fn build(
     });
 
     let wasm = step("Processing WASM code".to_owned(), || {
-        crate::compile::process_wasm(wrapp_path, &temp_dir)
+        crate::utils::process_wasm(wrapp_path)
     })?;
 
     let mut libraries = Vec::new();
@@ -77,9 +78,9 @@ pub fn build(
         let aot_file = TemporaryFile::new(&temp_dir)?;
 
         step(format!("Compiling AOT object for {}", arch.abi()), || {
-            crate::compile::compile_wrapp_to_object(
+            compile_wrapp_to_object(
                 &wasm,
-                object_file.path(),
+                std::fs::File::create(object_file.path())?,
                 arch.target(),
                 cache,
                 true,

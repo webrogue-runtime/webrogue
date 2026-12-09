@@ -1,29 +1,26 @@
+use std::env;
+use std::fs::File;
+use std::path::PathBuf;
+use std::str::FromStr as _;
+use webrogue_object_compiler::Target;
+
 fn main() {
-    use std::env;
-    use std::path::PathBuf;
-    use std::str::FromStr as _;
-
     let target_arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap();
-    if target_arch == "wasm32" {
-        return;
-    }
-
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap();
-    let (lib_prefix, lib_suffix) = if target_os == "windows" {
-        ("", ".lib")
-    } else {
-        ("lib", ".a")
-    };
-    let target_triple = env::var("TARGET").unwrap();
-    let lib_name = "webroguelld";
-    let lib_dir = PathBuf::from_str(&env::var("OUT_DIR").unwrap()).unwrap();
-    let lib = lib_dir.join(format!("{}{}{}", lib_prefix, lib_name, lib_suffix));
-    let download_marker = lib_dir.join("download_marker");
+    let target_env = env::var("CARGO_CFG_TARGET_ENV").unwrap();
+    let out_dir = PathBuf::from_str(&env::var("OUT_DIR").unwrap()).unwrap();
+
+    let object_path = out_dir.join("wrlldaot.o");
+
+    let wasm_path = out_dir.join("lld.wasm");
+    let wasm_partial_path = out_dir.join("lld.wasm.partial");
     let try_download = || {
-        if !download_marker.exists() {
-            let mut response = reqwest::blocking::get(format!("https://github.com/webrogue-runtime/webrogue-lld-builder/releases/download/latest_build/{}", target_triple))?.error_for_status()?;
-            response.copy_to(&mut std::fs::File::create(&lib)?).unwrap();
-            std::fs::File::create_new(&download_marker)?;
+        if !wasm_path.exists() {
+            let mut response = reqwest::blocking::get("https://github.com/webrogue-runtime/webrogue-lld-builder/releases/download/latest_build/lld.wasm")?.error_for_status()?;
+            response
+                .copy_to(&mut std::fs::File::create(&wasm_partial_path)?)
+                .unwrap();
+            std::fs::rename(&wasm_partial_path, &wasm_path)?;
         }
         anyhow::Ok(())
     };
@@ -32,11 +29,36 @@ fn main() {
     let _ = try_download();
     try_download().unwrap();
 
-    println!("cargo:rustc-link-search=native={}", lib_dir.display());
-    println!("cargo:rustc-link-lib=static={}", lib_name);
-    if target_os == "linux" {
-        println!("cargo:rustc-link-lib=dylib=stdc++");
-    } else if target_os == "macos" {
-        println!("cargo:rustc-link-lib=dylib=c++");
-    }
+    println!("cargo::rerun-if-changed={}", wasm_path.display());
+    let wasm = std::fs::read(&wasm_path).unwrap();
+
+    webrogue_object_compiler::compile_wrapp_to_object(
+        &wasm,
+        File::create(&object_path).unwrap(),
+        match (
+            target_os.as_str(),
+            target_arch.as_str(),
+            target_env.as_str(),
+        ) {
+            ("linux", "x86_64", "gnu") => Target::X86_64LinuxGNU,
+            ("linux", "aarch64", "gnu") => Target::Aarch64LinuxGNU,
+            ("linux", "x86_64", "musl") => Target::X86_64LinuxMUSL,
+            ("linux", "aarch64", "musl") => Target::Aarch64LinuxMUSL,
+            ("windows", "x86_64", "msvc") => Target::x86_64WindowsMSVC,
+            ("windows", "aarch64", "msvc") => Target::Aarch64WindowsMSVC,
+            ("macos", "x86_64", "") => Target::x86_64AppleDarwin,
+            ("macos", "aarch64", "") => Target::ARM64AppleDarwin,
+            _ => unimplemented!(
+                "Unknown target: (\"{}\", \"{}\", \"{}\")",
+                target_os,
+                target_arch,
+                target_env
+            ),
+        },
+        None,
+        false,
+    )
+    .unwrap();
+
+    cc::Build::new().object(object_path).compile("wrlldaot");
 }

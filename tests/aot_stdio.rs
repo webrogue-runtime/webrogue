@@ -15,7 +15,6 @@
         )
     ),
     feature = "compile",
-    feature = "llvm"
 ))]
 
 use std::process::{Command, Output};
