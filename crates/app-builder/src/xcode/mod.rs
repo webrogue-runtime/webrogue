@@ -3,7 +3,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use std::{fs::File, io::Write as _};
 use webrogue_cli_goodies::step;
-use webrogue_vfs::{ArchiveOptions, VFS, archive_to_file, config::Requirement};
+use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, config::Requirement};
 
 use crate::{aot_artifacts::AotArtifactType, utils::copy_dir_recursive};
 
@@ -22,6 +22,7 @@ pub enum XcodeCommands {
     /// Build iOS app
     Ios {
         #[arg(long)]
+        #[serde(default)]
         simulator: bool,
         #[arg(long)]
         config: Option<types::Configuration>,
@@ -122,7 +123,9 @@ WEBROGUE_APPLICATION_VERSION = {}
         archive_to_file(
             &vfs,
             args.build_dir.join("aot.swrapp"),
-            ArchiveOptions { keep_wasm: false },
+            ArchiveOptions {
+                wasm: ArchiveWasmAction::Omit,
+            },
         )?;
         anyhow::Ok(())
     })?;

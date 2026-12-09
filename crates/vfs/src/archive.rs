@@ -1,4 +1,8 @@
-use std::{fs::File, io::Write, path::Path};
+use std::{
+    fs::File,
+    io::{Read as _, Write},
+    path::Path,
+};
 
 use webrogue_wrapp::writer::WRAPPWriter;
 
@@ -7,8 +11,24 @@ use crate::{
     VFS, config::Config,
 };
 
+pub enum ArchiveWasmAction {
+    Keep,
+    Omit,
+    Modify(Box<dyn Fn(Vec<u8>) -> anyhow::Result<Option<Vec<u8>>>>),
+}
+
+impl ArchiveWasmAction {
+    fn apply(&self, wasm: Vec<u8>) -> anyhow::Result<Option<Vec<u8>>> {
+        Ok(match self {
+            ArchiveWasmAction::Keep => Some(wasm),
+            ArchiveWasmAction::Omit => None,
+            ArchiveWasmAction::Modify(f) => (f)(wasm)?,
+        })
+    }
+}
+
 pub struct ArchiveOptions {
-    pub keep_wasm: bool,
+    pub wasm: ArchiveWasmAction,
 }
 
 pub fn archive(vfs: &VFS, output: impl Write, options: ArchiveOptions) -> anyhow::Result<()> {
@@ -20,7 +40,16 @@ pub fn archive(vfs: &VFS, output: impl Write, options: ArchiveOptions) -> anyhow
     paths.sort_unstable();
     paths.dedup();
     for path in paths {
-        if path == MAIN_WASM_VFS_PATH && !options.keep_wasm {
+        if path == MAIN_WASM_VFS_PATH {
+            let mut wasm = Vec::new();
+            vfs.open(&path)
+                .map_err(|_| anyhow::anyhow!("VFS file \"{}\" is gone", path))?
+                .reader()
+                .map_err(|_| anyhow::anyhow!("Unable to create VFS reader"))?
+                .read_to_end(&mut wasm)?;
+            if let Some(wasm) = options.wasm.apply(wasm)? {
+                writer.add_file(&path, std::io::Cursor::new(wasm))?;
+            };
             continue;
         }
 

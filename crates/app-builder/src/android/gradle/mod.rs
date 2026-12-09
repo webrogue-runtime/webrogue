@@ -1,7 +1,7 @@
 use std::{collections::BTreeMap, fs::File, io::Write, path::absolute};
 use webrogue_cli_goodies::step;
 use webrogue_object_compiler::compile_wrapp_to_object;
-use webrogue_vfs::{ArchiveOptions, VFS, archive_to_file, config::Config};
+use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, config::Config};
 
 use crate::{
     android::Signing,
@@ -67,7 +67,9 @@ pub fn build(
         archive_to_file(
             &vfs,
             assets_path.join("aot.swrapp"),
-            ArchiveOptions { keep_wasm: false },
+            ArchiveOptions {
+                wasm: ArchiveWasmAction::Omit,
+            },
         )
     })?;
 

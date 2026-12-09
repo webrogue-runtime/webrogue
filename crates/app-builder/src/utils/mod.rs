@@ -6,6 +6,8 @@ use std::{
     time::Duration,
 };
 
+use webrogue_vfs::VFS;
+
 pub struct TemporaryFile {
     path: std::path::PathBuf,
     _temp_path: tempfile::TempPath,
@@ -102,17 +104,24 @@ pub fn lock_build_dir(build_dir: Option<&Path>, prefix: &str) -> anyhow::Result<
 }
 
 pub fn process_wasm(wrapp_file_path: &std::path::Path) -> anyhow::Result<Vec<u8>> {
-    let component = webrogue_object_compiler::extract_wasm(wrapp_file_path)?;
+    let vfs = VFS::build_from_path(wrapp_file_path)?;
+    let mut component = webrogue_object_compiler::extract_wasm(&vfs)?;
 
-    let tmp_file_1 = tempfile::NamedTempFile::new()?;
-    let tmp_file_2 = tempfile::NamedTempFile::new()?;
-    let optimized_component =
-        webrogue_wasm_processing::optimize(&component, tmp_file_1.path(), tmp_file_2.path())?;
-    let component = optimized_component.unwrap_or_else(|| {
-        webrogue_cli_goodies::warning(
-            "optimization is skipped because `wasm-opt` feature is disabled at compile time",
-        );
-        component
-    });
+    if !vfs.is_wrapp() {
+        let tmp_file_1 = tempfile::NamedTempFile::new()?;
+        let tmp_file_2 = tempfile::NamedTempFile::new()?;
+        component = webrogue_wasm_processing::optimize(
+            &component,
+            tmp_file_1.path(),
+            tmp_file_2.path(),
+        )?
+        .unwrap_or_else(|| {
+            webrogue_cli_goodies::warning(
+                "optimization is skipped because `wasm-opt` feature is disabled at compile time",
+            );
+            component
+        });
+    }
+
     Ok(component)
 }

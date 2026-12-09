@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use webrogue_cli_goodies::step;
 use webrogue_object_compiler::{Target, compile_wrapp_to_object};
-use webrogue_vfs::{ArchiveOptions, VFS, archive};
+use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive};
 
 use crate::{
     aot_artifacts::{AotArtifactType, VulkanPresence},
@@ -138,7 +138,13 @@ pub fn build(
 
         let original_size = output_file.seek(std::io::SeekFrom::End(0))?;
 
-        archive(&vfs, &mut output_file, ArchiveOptions { keep_wasm: false })?;
+        archive(
+            &vfs,
+            &mut output_file,
+            ArchiveOptions {
+                wasm: ArchiveWasmAction::Omit,
+            },
+        )?;
 
         let new_size = output_file.seek(std::io::SeekFrom::End(0))?;
 

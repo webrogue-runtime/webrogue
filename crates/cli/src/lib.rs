@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use clap::Parser;
+use webrogue_vfs::ArchiveWasmAction;
 #[cfg(feature = "compile")]
 mod android_gen_key;
 #[cfg(feature = "hub")]
@@ -37,6 +38,9 @@ enum Cli {
         /// Path to put resulting WRAPP file to
         /// If specified path is directory, then file named out.wrapp will be created in this directory
         output: PathBuf,
+        /// Keep WebAssembly as-is, without optimizations
+        #[arg(long)]
+        keep_wasm: bool,
     },
     /// Commands related to Webrogue-Hub
     /// API key is passed using `WRH_API_KEY` environment variable
@@ -114,12 +118,30 @@ pub fn main() -> anyhow::Result<()> {
             command.run(cache.as_ref())?;
             Ok(())
         }
-        Cli::Pack { config, output } => {
+        Cli::Pack {
+            config,
+            output,
+            keep_wasm,
+        } => {
             let vfs = webrogue_vfs::VFS::build_real(&config)?;
             webrogue_vfs::archive_to_file(
                 &vfs,
                 &output,
-                webrogue_vfs::ArchiveOptions { keep_wasm: true },
+                webrogue_vfs::ArchiveOptions {
+                    wasm: if keep_wasm {
+                        ArchiveWasmAction::Keep
+                    } else {
+                        ArchiveWasmAction::Modify(Box::new(|wasm| {
+                            let dir = tempfile::tempdir()?;
+                            let tmp1 = dir.path().join("in.wasm");
+                            let tmp2 = dir.path().join("out.wasm");
+                            Ok(Some(
+                                webrogue_wasm_processing::optimize(&wasm, &tmp1, &tmp2)?
+                                    .unwrap_or(wasm),
+                            ))
+                        }))
+                    },
+                },
             )?;
             Ok(())
         }
