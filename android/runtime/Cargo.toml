@@ -25,11 +25,9 @@ vulkan = ["webrogue-gfx-winit/vulkan"]
 name = "webrogue"
 crate-type = ["cdylib"]
 
-[dependencies]
+[target.'cfg(target_os = "android")'.dependencies]
 anyhow = { workspace = true }
-webrogue-wasmtime = { workspace = true }
 winit = { workspace = true }
-webrogue-gfx-winit = { workspace = true }
 jni = { workspace = true, optional = true }
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
@@ -38,11 +36,11 @@ webrogue-vfs = { workspace = true }
 webrogue-common = { workspace = true, optional = true }
 tokio = { workspace = true, features = ["full"], optional = true }
 webrogue-hub-debuggee = { workspace = true, optional = true }
-
-[target.'cfg(target_os = "android")'.dependencies]
 winit-android = { workspace = true }
 android-activity = { workspace = true, features = ["native-activity"] }
 log = { workspace = true }
 android_logger = { workspace = true }
 ndk-sys = { workspace = true }
 ndk = { workspace = true }
+webrogue-gfx-winit = { workspace = true }
+webrogue-wasmtime = { workspace = true }
