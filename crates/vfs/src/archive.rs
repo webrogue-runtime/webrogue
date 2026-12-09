@@ -14,6 +14,7 @@ use crate::{
 pub enum ArchiveWasmAction {
     Keep,
     Omit,
+    #[allow(clippy::type_complexity)]
     Modify(Box<dyn Fn(Vec<u8>) -> anyhow::Result<Option<Vec<u8>>>>),
 }
 
