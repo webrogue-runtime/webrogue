@@ -184,6 +184,11 @@ jobs:
       #     shared-key: ${{ matrix.runner }}-aot-test
       #     add-rust-environment-hash-key: false
 
+      # https://github.com/actions/runner-images/issues/15367
+      - name: Install LLVM 22
+        if: matrix.vs_arch == 'amd64'
+        run: choco install llvm --version=22.1.0 -y
+
       - name: Install Rust toolchains
         run: |
           rustup target add wasm32-wasip2
@@ -197,6 +202,7 @@ jobs:
           )
           set CC=clang-cl
           set CXX=clang-cl
+          set CXXFLAGS=/EHsc
           cargo test --locked --no-default-features --features compile,wasm-opt --target=${{ matrix.arch }}-pc-windows-msvc --test aot_desktop --test aot || exit /b 1
 
   aot_macos_ios:
