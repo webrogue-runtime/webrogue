@@ -29,7 +29,7 @@ enum Cli {
         #[arg(long)]
         cache: Option<PathBuf>,
         #[command(subcommand)]
-        command: webrogue_aot_compiler::Commands,
+        command: webrogue_app_builder::Commands,
     },
     Pack {
         /// Path to webrogue.json file
@@ -55,19 +55,6 @@ enum Cli {
     Licenses {
         #[command(flatten)]
         command: crate::licenses::LicensesCommand,
-    },
-    /// An internal command that runs the bundled LLD.
-    /// The first argument selects the LLD driver (for example, ld.lld or lld-link).
-    #[cfg(feature = "llvm")]
-    #[command(hide = true, disable_help_flag = true)]
-    Lld {
-        #[arg(
-            value_name = "ARG",
-            trailing_var_arg = true,
-            allow_hyphen_values = true,
-            required = true
-        )]
-        args: Vec<String>,
     },
     // Some sort of bug in Clap prevents using command(flatten) here
     /// Generate keystore file usable for signing android applications.
@@ -145,11 +132,6 @@ pub fn main() -> anyhow::Result<()> {
         Cli::Internal { command } => command.run(),
         Cli::Licenses { command } => {
             command.run()?;
-            Ok(())
-        }
-        #[cfg(feature = "llvm")]
-        Cli::Lld { args } => {
-            webrogue_lld::run_lld(args)?;
             Ok(())
         }
         #[cfg(feature = "compile")]

@@ -8351,34 +8351,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "webrogue-aot-compiler"
-version = "0.3.1"
-dependencies = [
- "anyhow",
- "clap",
- "object",
- "postcard",
- "reqwest",
- "schemars",
- "semver",
- "serde",
- "tempfile",
- "wasmtime",
- "wasmtime-environ",
- "webrogue-android-apk",
- "webrogue-cli-goodies",
- "webrogue-common",
- "webrogue-icons",
- "webrogue-vfs",
- "webrogue-wasm-processing",
- "webrogue-wasmtime-common",
- "webrogue-wrapp",
- "zip",
-]
-
-[[package]]
 name = "webrogue-aot-data"
 version = "0.3.1"
+dependencies = [
+ "wasmtime",
+]
 
 [[package]]
 name = "webrogue-aot-lib"
@@ -8392,6 +8369,31 @@ dependencies = [
  "webrogue-virgl",
  "webrogue-wasmtime",
  "windows",
+]
+
+[[package]]
+name = "webrogue-app-builder"
+version = "0.3.1"
+dependencies = [
+ "anyhow",
+ "clap",
+ "postcard",
+ "reqwest",
+ "schemars",
+ "semver",
+ "serde",
+ "tempfile",
+ "wasmtime-environ",
+ "webrogue-android-apk",
+ "webrogue-cli-goodies",
+ "webrogue-common",
+ "webrogue-icons",
+ "webrogue-lld",
+ "webrogue-object-compiler",
+ "webrogue-vfs",
+ "webrogue-wasm-processing",
+ "webrogue-wrapp",
+ "zip",
 ]
 
 [[package]]
@@ -8416,7 +8418,7 @@ dependencies = [
  "tracing-subscriber",
  "wasm-opt",
  "webrogue-android-apk",
- "webrogue-aot-compiler",
+ "webrogue-app-builder",
  "webrogue-cli-goodies",
  "webrogue-common",
  "webrogue-gfx",
@@ -8425,6 +8427,7 @@ dependencies = [
  "webrogue-hub-debuggee",
  "webrogue-licenses",
  "webrogue-lld",
+ "webrogue-object-compiler",
  "webrogue-vfs",
  "webrogue-wasm-processing",
  "webrogue-wasmtime",
@@ -8701,7 +8704,15 @@ name = "webrogue-lld"
 version = "0.3.1"
 dependencies = [
  "anyhow",
+ "cc",
  "reqwest",
+ "tempfile",
+ "tokio",
+ "wasmtime",
+ "wasmtime-wasi",
+ "webrogue-aot-data",
+ "webrogue-object-compiler",
+ "webrogue-wasmtime-common",
 ]
 
 [[package]]
@@ -8713,6 +8724,18 @@ dependencies = [
  "webrogue-gfx-winit",
  "webrogue-vfs",
  "webrogue-wasmtime",
+]
+
+[[package]]
+name = "webrogue-object-compiler"
+version = "0.3.1"
+dependencies = [
+ "anyhow",
+ "object",
+ "wasmtime",
+ "webrogue-vfs",
+ "webrogue-wasm-processing",
+ "webrogue-wasmtime-common",
 ]
 
 [[package]]

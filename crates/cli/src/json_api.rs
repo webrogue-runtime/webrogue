@@ -9,7 +9,7 @@ pub enum Request {
     #[serde(rename = "compile")]
     Compile {
         cache: Option<std::path::PathBuf>,
-        command: webrogue_aot_compiler::Commands,
+        command: webrogue_app_builder::Commands,
     },
     #[cfg(feature = "compile")]
     #[serde(rename = "android-gen-key")]

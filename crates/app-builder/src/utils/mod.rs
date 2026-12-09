@@ -6,46 +6,6 @@ use std::{
     time::Duration,
 };
 
-pub(crate) fn run_lld(_args: Vec<String>) -> anyhow::Result<()> {
-    #[cfg(feature = "llvm")]
-    {
-        use anyhow::Context as _;
-
-        anyhow::ensure!(
-            !_args.is_empty(),
-            "LLD arguments must include a driver name (for example, ld.lld)"
-        );
-
-        let mut command = if let Some(lld) = std::env::var_os("WEBROGUE_LLD") {
-            let mut command = std::process::Command::new(lld);
-            #[cfg(target_family = "unix")]
-            std::os::unix::process::CommandExt::arg0(&mut command, &_args[0]);
-            command.args(&_args[1..]);
-            command
-        } else {
-            // LLD can terminate the process instead of returning an error, so run
-            // the bundled LLD in a separate process.
-            let mut command = std::process::Command::new(std::env::current_exe()?);
-            command.arg("lld").args(&_args);
-            command
-        };
-
-        let status = command
-            .status()
-            .with_context(|| format!("failed to execute {command:?}"))?;
-        if !status.success() {
-            match status.code() {
-                Some(exit_code) => anyhow::bail!("lld failed with exit code {}", exit_code),
-                None => anyhow::bail!("lld failed: {}", status),
-            }
-        }
-
-        anyhow::Ok(())
-    }
-    #[cfg(not(feature = "llvm"))]
-    anyhow::bail!("LLVM feature is disabled at build time")
-}
-
 pub struct TemporaryFile {
     path: std::path::PathBuf,
     _temp_path: tempfile::TempPath,
@@ -83,25 +43,6 @@ impl Drop for TemporaryFile {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(self.path());
     }
-}
-
-pub fn path_arg<P: AsRef<std::path::Path>>(path: P) -> anyhow::Result<String> {
-    let path = path.as_ref();
-    anyhow::ensure!(
-        path.exists(),
-        "File `{}` form AOT artifacts is missing",
-        path.display()
-    );
-    path_arg_nocheck(path)
-}
-
-pub fn path_arg_nocheck<P: AsRef<std::path::Path>>(path: P) -> anyhow::Result<String> {
-    let path = path.as_ref();
-    Ok(path
-        .as_os_str()
-        .to_str()
-        .ok_or_else(|| anyhow::anyhow!("Path error: {}", path.display()))?
-        .to_owned())
 }
 
 pub fn copy_dir_recursive(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> std::io::Result<()> {
@@ -158,4 +99,20 @@ pub fn lock_build_dir(build_dir: Option<&Path>, prefix: &str) -> anyhow::Result<
 
         std::thread::sleep(sleep_interval);
     }
+}
+
+pub fn process_wasm(wrapp_file_path: &std::path::Path) -> anyhow::Result<Vec<u8>> {
+    let component = webrogue_object_compiler::extract_wasm(wrapp_file_path)?;
+
+    let tmp_file_1 = tempfile::NamedTempFile::new()?;
+    let tmp_file_2 = tempfile::NamedTempFile::new()?;
+    let optimized_component =
+        webrogue_wasm_processing::optimize(&component, tmp_file_1.path(), tmp_file_2.path())?;
+    let component = optimized_component.unwrap_or_else(|| {
+        webrogue_cli_goodies::warning(
+            "optimization is skipped because `wasm-opt` feature is disabled at compile time",
+        );
+        component
+    });
+    Ok(component)
 }

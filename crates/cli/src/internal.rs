@@ -24,7 +24,13 @@ pub enum InternalCommand {
     #[cfg(feature = "internal-compile")]
     Compile {
         #[command(subcommand)]
-        command: webrogue_aot_compiler::InternalCommands,
+        command: webrogue_app_builder::InternalCommands,
+    },
+    #[cfg(feature = "internal-compile-object")]
+    CompileObject {
+        wrapp_path: std::path::PathBuf,
+        out_path: std::path::PathBuf,
+        target: String,
     },
     #[cfg(feature = "internal-schema-dump")]
     SchemaDump {
@@ -40,6 +46,21 @@ impl InternalCommand {
             InternalCommand::Run { command } => command.run(),
             #[cfg(feature = "internal-compile")]
             InternalCommand::Compile { command } => command.run(),
+            #[cfg(feature = "internal-compile-object")]
+            InternalCommand::CompileObject {
+                wrapp_path,
+                out_path,
+                target,
+            } => {
+                let wasm = webrogue_object_compiler::extract_wasm(wrapp_path)?;
+                webrogue_object_compiler::compile_wrapp_to_object(
+                    &wasm,
+                    std::fs::File::create(out_path)?,
+                    webrogue_object_compiler::Target::from_name(target)?,
+                    None,
+                    false,
+                )
+            }
             #[cfg(feature = "internal-schema-dump")]
             InternalCommand::SchemaDump { command } => command.run(),
         }

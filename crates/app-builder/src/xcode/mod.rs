@@ -128,7 +128,7 @@ WEBROGUE_APPLICATION_VERSION = {}
     })?;
 
     let wasm = step("Processing WASM code".to_owned(), || {
-        crate::compile::process_wasm(args.wrapp_path, args.build_dir)
+        crate::utils::process_wasm(args.wrapp_path)
     })?;
     match command {
         XcodeCommands::Macos { config } => {

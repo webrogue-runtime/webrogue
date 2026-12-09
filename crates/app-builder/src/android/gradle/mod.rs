@@ -1,5 +1,6 @@
-use std::{collections::BTreeMap, io::Write, path::absolute};
+use std::{collections::BTreeMap, fs::File, io::Write, path::absolute};
 use webrogue_cli_goodies::step;
+use webrogue_object_compiler::compile_wrapp_to_object;
 use webrogue_vfs::{ArchiveOptions, VFS, archive_to_file, config::Config};
 
 use crate::{
@@ -98,7 +99,7 @@ pub fn build(
     }
 
     let wasm = step("Processing WASM code".to_owned(), || {
-        crate::compile::process_wasm(container_path, build_dir)
+        crate::utils::process_wasm(container_path)
     })?;
 
     for (arch, artifacts_dir) in &archs_and_artifacts_dirs {
@@ -119,9 +120,9 @@ pub fn build(
         )?;
 
         step(format!("Compiling AOT object for {}", arch.abi()), || {
-            crate::compile::compile_wrapp_to_object(
+            compile_wrapp_to_object(
                 &wasm,
-                object_file.path(),
+                File::create(object_file.path())?,
                 arch.target(),
                 cache,
                 true,

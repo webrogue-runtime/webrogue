@@ -18,10 +18,10 @@ default = [
   "compile",
   "hub",
   "hub-run",
-  "llvm",
   "wasm-opt",
   "internal-run",
   "internal-compile",
+  "internal-compile-object",
   "internal-schema-dump",
 ]
 full = [
@@ -29,7 +29,6 @@ full = [
   "compile",
   "hub",
   "hub-run",
-  "llvm",
   "wasm-opt",
   "webrogue-cli/no-internal",
 ]
@@ -37,7 +36,6 @@ run = ["webrogue-cli/run"]
 compile = ["webrogue-cli/compile"]
 hub = ["webrogue-cli/hub"]
 hub-run = ["webrogue-cli/hub-run"]
-llvm = ["webrogue-cli/llvm"]
 wasm-opt = ["webrogue-cli/wasm-opt"]
 
 # Use crate's version to find matching release on GitHub
@@ -48,6 +46,7 @@ downloadable-artifacts = ["webrogue-cli/downloadable-artifacts"]
 # Some internal features
 internal-run = ["webrogue-cli/internal-run"]
 internal-compile = ["webrogue-cli/internal-compile"]
+internal-compile-object = ["webrogue-cli/internal-compile-object"]
 internal-schema-dump = ["webrogue-cli/internal-schema-dump"]
 
 [dependencies]
@@ -86,7 +85,8 @@ exclude = [
 
 [workspace.dependencies]
 # Webrogue crates
-webrogue-aot-compiler = { path = "crates/aot-compiler", default-features=false }
+webrogue-app-builder = { path = "crates/app-builder" }
+webrogue-object-compiler = { path = "crates/object-compiler" }
 webrogue-aot-data = { path = "crates/aot-data" }
 webrogue-cli = { path = "crates/cli" }
 webrogue-cli-goodies = { path = "crates/cli-goodies" }

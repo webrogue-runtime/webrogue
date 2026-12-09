@@ -19,7 +19,7 @@ run = [
     "dep:tokio-util",
 ]
 compile = [
-    "dep:webrogue-aot-compiler",
+    "dep:webrogue-app-builder",
     "dep:webrogue-android-apk",
 ]
 hub = [
@@ -40,11 +40,7 @@ hub-run = [
     "dep:webrogue-common",
     "webrogue-common/webrogue-dir",
 ]
-llvm = [
-    "webrogue-aot-compiler?/llvm",
-    "dep:webrogue-lld",
-]
-downloadable-artifacts = ["webrogue-aot-compiler/downloadable-artifacts"]
+downloadable-artifacts = ["webrogue-app-builder/downloadable-artifacts"]
 __rustls = ["dep:rustls"]
 internal = []
 internal-run = [
@@ -59,8 +55,12 @@ internal-schema-dump = [
 ]
 internal-compile = [
     "internal",
-    "dep:webrogue-aot-compiler",
-    "webrogue-aot-compiler/internal-commands",
+    "dep:webrogue-app-builder",
+    "webrogue-app-builder/internal-commands",
+]
+internal-compile-object = [
+    "internal",
+    "dep:webrogue-object-compiler"
 ]
 wasm-opt = [
     "dep:wasm-opt",
@@ -87,7 +87,7 @@ webrogue-cli-goodies = { workspace = true }
 webrogue-wasmtime = { workspace = true, features = ["jit", "cache", "debug"], optional = true }
 webrogue-gfx-winit = { workspace = true, optional = true }
 webrogue-gfx = { workspace = true, optional = true }
-webrogue-aot-compiler = { workspace = true, optional = true }
+webrogue-app-builder = { workspace = true, optional = true }
 webrogue-lld = { workspace = true, optional = true }
 webrogue-hub-client = { workspace = true, optional = true }
 webrogue-hub-debuggee = { workspace = true, optional = true }
@@ -106,6 +106,7 @@ webrogue-vfs = { workspace = true, features = ["archive"] }
 wasm-opt = { workspace = true, default-features = false, optional = true }
 webrogue-wasm-processing = { workspace = true, optional = true }
 tempfile = { workspace = true, optional = true }
+webrogue-object-compiler = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 webrogue-gfx = { workspace = true, features = ["static-moltenvk"], optional = true }

@@ -1,25 +1,131 @@
-unsafe extern "C" {
-    fn webrogue_lld_adapter(
-        argc: std::ffi::c_int,
-        argv: *const *const std::ffi::c_char,
-    ) -> std::ffi::c_int;
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+
+use anyhow::Context as _;
+use wasmtime::{Engine, component::Linker};
+use wasmtime_wasi::{I32Exit, ResourceTable, WasiCtx, WasiView, p3::bindings::Command};
+
+pub struct State {
+    pub wasi_ctx: WasiCtx,
+    pub resource_table: ResourceTable,
 }
 
-fn run_lld_adapter(args: Vec<String>) -> std::ffi::c_int {
-    let arg_c_strings = args
-        .iter()
-        .map(|s| std::ffi::CString::new(s.as_str()).unwrap())
-        .collect::<Vec<_>>();
-    let argv = arg_c_strings
-        .iter()
-        .map(|s| s.as_ptr() as *const std::ffi::c_char)
-        .collect::<Vec<_>>();
-    unsafe { webrogue_lld_adapter(argv.len() as std::ffi::c_int, argv.as_ptr()) }
-}
-
-pub fn run_lld(args: Vec<String>) -> anyhow::Result<()> {
-    match run_lld_adapter(args) {
-        0 => anyhow::Ok(()),
-        exit_code => anyhow::bail!("lld failed with exit code {}", exit_code),
+impl WasiView for State {
+    fn ctx(&mut self) -> wasmtime_wasi::WasiCtxView<'_> {
+        wasmtime_wasi::WasiCtxView {
+            ctx: &mut self.wasi_ctx,
+            table: &mut self.resource_table,
+        }
     }
 }
+
+pub fn run_lld(args: Vec<String>, input_files: Vec<(PathBuf, String)>) -> anyhow::Result<Vec<u8>> {
+    let mut config = webrogue_wasmtime_common::aot_config();
+
+    config.with_custom_code_memory(Some(Arc::new(webrogue_aot_data::StaticCodeMemory {})));
+
+    let engine = Engine::new(&config)?;
+    let component = webrogue_aot_data::component(&engine)?;
+
+    let mut linker = Linker::<State>::new(&engine);
+    wasmtime_wasi::p3::add_to_linker(&mut linker)?;
+
+    let mut wasi_ctx_builder = wasmtime_wasi::WasiCtx::builder();
+    wasi_ctx_builder.args(&args);
+
+    wasi_ctx_builder.inherit_stdout().inherit_stderr();
+
+    let in_dir = tempfile::tempdir()?;
+    for (path, name) in input_files {
+        std::fs::copy(path, in_dir.path().join(name))?;
+    }
+    wasi_ctx_builder.preopened_dir(in_dir.path(), "/input", wasmtime_wasi::FsPerms::ReadOnly)?;
+
+    let out_dir = tempfile::tempdir()?;
+    wasi_ctx_builder.preopened_dir(out_dir.path(), "/output", wasmtime_wasi::FsPerms::ReadWrite)?;
+
+    let state = State {
+        wasi_ctx: wasi_ctx_builder.build(),
+        resource_table: ResourceTable::new(),
+    };
+
+    let mut store = wasmtime::Store::new(&engine, state);
+
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?
+        .block_on(async move {
+            let command = Command::instantiate_async(&mut store, &component, &linker)
+                .await
+                .map_err(|err| anyhow::anyhow!(err))
+                .context("Unable to instantiate command")?;
+
+            let ret = store
+                .run_concurrent(async |accessor| command.wasi_cli_run().call_run(accessor).await)
+                .await;
+
+            if let Err(err) = ret {
+                match err.downcast::<I32Exit>() {
+                    Ok(exit_err) => {
+                        if exit_err.0 == 0 {
+                            anyhow::Ok(())
+                        } else {
+                            Err(exit_err.into())
+                        }
+                    }
+                    Err(err) => Err(err.into()),
+                }
+            } else {
+                let _ = ret??;
+                anyhow::Ok(())
+            }
+        })
+        .context("LLD invocation failed")?;
+
+    drop(in_dir);
+    let output_file_content =
+        std::fs::read(out_dir.path().join("output")).context("LLD output file is missing")?;
+    drop(out_dir);
+
+    anyhow::Ok(output_file_content)
+}
+
+pub struct LLD {
+    args: Vec<String>,
+    input_files: Vec<(PathBuf, String)>,
+}
+
+impl LLD {
+    pub fn new(argv0: &str) -> Self {
+        LLD {
+            args: vec![argv0.to_string()],
+            input_files: vec![],
+        }
+    }
+
+    pub fn arg(mut self, arg: impl AsRef<str>) -> Self {
+        self.args.push(arg.as_ref().to_string());
+        self
+    }
+
+    pub fn input_file(mut self, path: impl AsRef<Path>) -> anyhow::Result<Self> {
+        let path = path.as_ref();
+        let filename = path
+            .file_name()
+            .ok_or_else(|| anyhow::anyhow!("Path error: {}", path.display()))?
+            .to_str()
+            .ok_or_else(|| anyhow::anyhow!("Path error: {}", path.display()))?
+            .to_string();
+        self = self.arg(format!("/input/{filename}"));
+        self.input_files.push((path.to_path_buf(), filename));
+        Ok(self)
+    }
+
+    pub fn run(self) -> anyhow::Result<Vec<u8>> {
+        run_lld(self.args, self.input_files)
+    }
+}
+
+pub const OUTPUT_FILE_ARG: &str = "/output/output";

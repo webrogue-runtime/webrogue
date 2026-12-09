@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use webrogue_aot_data::StaticCodeMemory;
+
 use crate::runtime::{Runtime, run_component};
 
 pub struct AotRuntime {
@@ -17,29 +19,8 @@ impl AotRuntime {
 
         webrogue_gfx::shadow_blob::external_signal_handler_installed();
         let engine = wasmtime::Engine::new(&config)?;
-        let component = unsafe {
-            wasmtime::component::Component::deserialize_raw(
-                &engine,
-                webrogue_aot_data::aot_data().into(),
-            )?
-        };
+        let component = webrogue_aot_data::component(&engine)?;
 
         run_component(self.base, engine, component).await
-    }
-}
-
-pub struct StaticCodeMemory {}
-
-impl wasmtime::CustomCodeMemory for StaticCodeMemory {
-    fn required_alignment(&self) -> usize {
-        1
-    }
-
-    fn publish_executable(&self, _ptr: *const u8, _len: usize) -> wasmtime::Result<()> {
-        Ok(())
-    }
-
-    fn unpublish_executable(&self, _ptr: *const u8, _len: usize) -> wasmtime::Result<()> {
-        Ok(())
     }
 }

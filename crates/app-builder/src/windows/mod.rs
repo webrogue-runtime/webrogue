@@ -6,11 +6,12 @@ use std::{
 use schemars::JsonSchema;
 use serde::Deserialize;
 use webrogue_cli_goodies::step;
+use webrogue_object_compiler::{Target, compile_wrapp_to_object};
 use webrogue_vfs::{ArchiveOptions, VFS, archive};
 
 use crate::{
     aot_artifacts::{AotArtifactType, VulkanPresence},
-    utils::{TemporaryFile, path_arg, path_arg_nocheck},
+    utils::TemporaryFile,
 };
 
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
@@ -88,15 +89,15 @@ pub fn build(
     };
 
     let wasm = step("Processing WASM code".to_owned(), || {
-        crate::compile::process_wasm(wrapp_file_path, output_file_path)
+        crate::utils::process_wasm(wrapp_file_path)
     })?;
     step("Compiling AOT object".to_owned(), || {
-        crate::compile::compile_wrapp_to_object(
+        compile_wrapp_to_object(
             &wasm,
-            object_file.path(),
+            std::fs::File::create(object_file.path())?,
             match arch {
-                WindowsArch::X86_64 => crate::Target::x86_64WindowsMSVC,
-                WindowsArch::AArch64 => crate::Target::Aarch64WindowsMSVC,
+                WindowsArch::X86_64 => Target::x86_64WindowsMSVC,
+                WindowsArch::AArch64 => Target::Aarch64WindowsMSVC,
             },
             cache,
             false,
@@ -186,22 +187,25 @@ fn link_windows_msvc(
     artifacts_dir: PathBuf,
     common_artifacts_dir: PathBuf,
 ) -> anyhow::Result<()> {
-    crate::utils::run_lld(vec![
-        "lld-link".to_string(),
-        format!("-out:{}", path_arg_nocheck(output_file_path)?),
-        "-nologo".to_string(),
-        format!(
+    let output = webrogue_lld::LLD::new("lld-link")
+        .arg(format!("-out:{}", webrogue_lld::OUTPUT_FILE_ARG))
+        .arg("-nologo")
+        .arg(format!(
             "-machine:{}",
             match arch {
                 WindowsArch::X86_64 => "x64",
                 WindowsArch::AArch64 => "arm64",
             }
-        ),
-        path_arg(object_file_path.path())?,
-        path_arg(res_tmp)?,
-        path_arg(common_artifacts_dir.join(if is_console { "console.obj" } else { "gui.obj" }))?,
-        path_arg(artifacts_dir.join("webrogue_aot_lib.lib"))?,
-        "/nodefaultlib".to_string(),
-        "/lldignoreenv".to_string(),
-    ])
+        ))
+        .input_file(object_file_path.path())?
+        .input_file(res_tmp)?
+        .input_file(common_artifacts_dir.join(if is_console { "console.obj" } else { "gui.obj" }))?
+        .input_file(artifacts_dir.join("webrogue_aot_lib.lib"))?
+        .arg("/nodefaultlib")
+        .arg("/lldignoreenv")
+        .run()?;
+
+    std::fs::write(output_file_path, &output)?;
+
+    Ok(())
 }
