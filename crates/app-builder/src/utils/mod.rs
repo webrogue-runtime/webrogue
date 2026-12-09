@@ -105,7 +105,7 @@ pub fn lock_build_dir(build_dir: Option<&Path>, prefix: &str) -> anyhow::Result<
 
 pub fn process_wasm(wrapp_file_path: &std::path::Path) -> anyhow::Result<Vec<u8>> {
     let vfs = VFS::build_from_path(wrapp_file_path)?;
-    let mut component = webrogue_object_compiler::extract_wasm(&vfs)?;
+    let mut component = webrogue_object_compiler::extract_unprocessed_wasm(&vfs)?;
 
     if !vfs.is_wrapp() {
         let tmp_file_1 = tempfile::NamedTempFile::new()?;
@@ -123,5 +123,5 @@ pub fn process_wasm(wrapp_file_path: &std::path::Path) -> anyhow::Result<Vec<u8>
         });
     }
 
-    Ok(component)
+    webrogue_wasm_processing::compose(component)
 }

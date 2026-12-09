@@ -53,7 +53,7 @@ impl InternalCommand {
                 target,
             } => {
                 let vfs = webrogue_vfs::VFS::build_from_path(wrapp_path)?;
-                let wasm = webrogue_object_compiler::extract_wasm(&vfs)?;
+                let wasm = webrogue_object_compiler::extract_composed_wasm(&vfs)?;
                 webrogue_object_compiler::compile_wrapp_to_object(
                     &wasm,
                     std::fs::File::create(out_path)?,

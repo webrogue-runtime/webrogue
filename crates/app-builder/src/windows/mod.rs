@@ -196,6 +196,7 @@ fn link_windows_msvc(
     let output = webrogue_lld::LLD::new("lld-link")
         .arg(format!("-out:{}", webrogue_lld::OUTPUT_FILE_ARG))
         .arg("-nologo")
+        .arg("/Brepro")
         .arg(format!(
             "-machine:{}",
             match arch {

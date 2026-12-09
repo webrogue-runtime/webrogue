@@ -57,13 +57,13 @@ jobs:
       - name: Install Xvfb
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-x11-0 xvfb
 
-      - name: Run native glibc AOT test
+      - name: Run native glibc AOT tests
         if: matrix.libc == 'gnu'
         run: |
           test "$(uname -m)" = "${{ matrix.arch }}"
-          xvfb-run -a cargo test --locked --no-default-features --features compile,llvm --test aot_stdio
+          xvfb-run -a cargo test --locked --no-default-features --features compile,wasm-opt --test aot_desktop,aot
 
-      - name: Run native musl AOT test
+      - name: Run native musl AOT tests
         if: matrix.libc == 'musl'
         run: |
           Xvfb :99 -screen 0 1024x768x24 -ac &
@@ -85,7 +85,8 @@ jobs:
               apk add --no-cache build-base ca-certificates cmake git libgcc libstdc++ pkgconf zlib \
                 libx11 libxrandr libxcursor libxinerama libxi libxfixes libxext libxcb \
                 libxkbcommon libxkbcommon-x11 libxscrnsaver
-              cargo test --locked --no-default-features --features compile,llvm --test aot_stdio
+              cargo test --locked --no-default-features --features compile,wasm-opt --test aot_desktop
+              cargo test --locked --no-default-features --features compile,wasm-opt --test aot
             '
 
   aot_android:
@@ -131,8 +132,10 @@ jobs:
       - name: Install Linux runtime dependencies
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-x11-0
 
-      - name: Build Android AOT test binary
-        run: cargo test --locked --no-default-features --features compile,llvm --test aot_android --no-run
+      - name: Run byte-exact AOT tests and build Android AOT test binary
+        run: |
+          cargo test --locked --no-default-features --features compile,wasm-opt --test aot -- --nocapture
+          cargo test --locked --no-default-features --features compile,wasm-opt --test aot_android --no-run
 
       - name: Enable KVM group perms
         run: |
@@ -147,7 +150,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: false
-          script: cargo test --locked --no-default-features --features compile,llvm --test aot_android -- --nocapture
+          script: cargo test --locked --no-default-features --features compile,wasm-opt --test aot_android -- --nocapture
 
   aot_windows:
     needs: aot_artifacts
@@ -187,7 +190,7 @@ jobs:
           rustup target add wasm32-wasip2
           rustup target add ${{ matrix.arch }}-pc-windows-msvc
 
-      - name: Run native Windows AOT test
+      - name: Run native Windows AOT tests
         shell: cmd
         run: |
           for /f "usebackq tokens=*" %%i in (`vswhere -latest -find Common7\Tools\VsDevCmd.bat`) do (
@@ -195,7 +198,8 @@ jobs:
           )
           set CC=clang-cl
           set CXX=clang-cl
-          cargo test --locked --no-default-features --features compile,llvm --target=${{ matrix.arch }}-pc-windows-msvc --test aot_stdio || exit /b 1
+          cargo test --locked --no-default-features --features compile,wasm-opt --target=${{ matrix.arch }}-pc-windows-msvc --test aot_desktop || exit /b 1
+          cargo test --locked --no-default-features --features compile,wasm-opt --target=${{ matrix.arch }}-pc-windows-msvc --test aot || exit /b 1
 
   aot_macos_ios:
     needs: aot_artifacts
@@ -224,10 +228,11 @@ jobs:
         run: |
           rustup target add wasm32-wasip2
 
-      - name: Run native macOS AOT test
+      - name: Run native macOS AOT tests
         run: |
-          cargo test --locked --no-default-features --features compile,llvm --test aot_stdio
+          cargo test --locked --no-default-features --features compile,wasm-opt --test aot_desktop
+          cargo test --locked --no-default-features --features compile,wasm-opt --test aot -- --nocapture
 
       - name: Run iOS Simulator AOT stdio test
         run: |
-          cargo test --locked --no-default-features --features compile,llvm --test aot_ios -- --nocapture
+          cargo test --locked --no-default-features --features compile,wasm-opt --test aot_ios -- --nocapture
