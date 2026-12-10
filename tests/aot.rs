@@ -367,6 +367,18 @@ fn snapshot_app_dir(root: &Path, dir: &Path, snapshot: &mut AppSnapshot) {
             .strip_prefix(root)
             .expect("app entry is inside the app")
             .to_path_buf();
+        // `actool` embeds per-run data (timestamps/UUIDs) in Assets.car and
+        // offers no determinism flag, and _CodeSignature/CodeResources is
+        // just the hashes of the bundle's files (including Assets.car), so
+        // neither can be byte-identical between two Xcode builds. Everything
+        // else in the bundle must still match exactly.
+        if relative
+            .file_name()
+            .is_some_and(|name| name == "Assets.car")
+            || relative.ends_with("_CodeSignature/CodeResources")
+        {
+            continue;
+        }
         let file_type = entry.file_type().expect("read app entry type");
         if file_type.is_symlink() {
             let target = std::fs::read_link(&path).expect("read app symlink target");

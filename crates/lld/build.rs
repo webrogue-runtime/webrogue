@@ -12,7 +12,12 @@ fn main() {
 
     let object_path = out_dir.join("wrlldaot.o");
 
-    let wasm_path = out_dir.join("lld.wasm");
+    println!("cargo::rerun-if-env-changed=WEBROGUE_LLD_WASM_PATH");
+    let override_path = env::var_os("WEBROGUE_LLD_WASM_PATH");
+    let has_override = override_path.is_some();
+    let wasm_path = override_path
+        .map(PathBuf::from)
+        .unwrap_or_else(|| out_dir.join("lld.wasm"));
     let wasm_partial_path = out_dir.join("lld.wasm.partial");
     let try_download = || {
         if !wasm_path.exists() {
@@ -25,9 +30,11 @@ fn main() {
         anyhow::Ok(())
     };
 
-    let _ = try_download();
-    let _ = try_download();
-    try_download().unwrap();
+    if !has_override {
+        let _ = try_download();
+        let _ = try_download();
+        try_download().unwrap();
+    }
 
     println!("cargo::rerun-if-changed={}", wasm_path.display());
     let wasm = std::fs::read(&wasm_path).unwrap();

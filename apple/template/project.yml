@@ -54,6 +54,7 @@ targets:
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_KEY_CFBundleDisplayName: $(WEBROGUE_APPLICATION_NAME)
         OTHER_LDFLAGS:
+          - "-Wl,-reproducible"
           - "-lwebrogue_macos"
           - "-lVirGL"
           - "${BUILT_PRODUCTS_DIR}/aot_lipo.o"
@@ -120,6 +121,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(WEBROGUE_APPLICATION_ID)
         PRODUCT_NAME: $(WEBROGUE_APPLICATION_NAME)
         OTHER_LDFLAGS:
+        - "-Wl,-reproducible"
         - "-lwebrogue_ios"
         - "-lrunnerlib"
         - "-lVirGL"
