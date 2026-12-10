@@ -199,7 +199,7 @@ jobs:
 
   aot_macos_ios:
     needs: aot_artifacts
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
 
     steps:
@@ -217,7 +217,7 @@ jobs:
 
       # - uses: Swatinem/rust-cache@v2
       #   with:
-      #     shared-key: macos-26-aot-test
+      #     shared-key: xcode-27-aot-test
       #     add-rust-environment-hash-key: false
 
       - name: Install Rust toolchains
