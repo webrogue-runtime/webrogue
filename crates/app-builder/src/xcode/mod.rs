@@ -105,6 +105,8 @@ WEBROGUE_APPLICATION_VERSION = {}
 ",
                 wrapp_config.name, id, wrapp_config.version
             ))?;
+
+            set_files_mtime_recursive(args.build_dir, std::time::SystemTime::UNIX_EPOCH)?;
             anyhow::Ok(())
         })?;
     }
@@ -188,6 +190,27 @@ WEBROGUE_APPLICATION_VERSION = {}
         write_stamp(new_stamp, args.build_dir)?;
     }
 
+    Ok(())
+}
+
+fn set_files_mtime_recursive(
+    dir: &std::path::Path,
+    time: std::time::SystemTime,
+) -> anyhow::Result<()> {
+    for entry in std::fs::read_dir(dir)? {
+        let entry = entry?;
+        let file_type = entry.file_type()?;
+        if file_type.is_dir() {
+            set_files_mtime_recursive(&entry.path(), time)?;
+        } else if file_type.is_file() {
+            let file = std::fs::OpenOptions::new().write(true).open(entry.path())?;
+            file.set_times(
+                std::fs::FileTimes::new()
+                    .set_modified(time)
+                    .set_accessed(time),
+            )?;
+        }
+    }
     Ok(())
 }
 
