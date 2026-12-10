@@ -410,11 +410,13 @@ fn assert_apps_byte_identical(from_json: &AppSnapshot, from_wrapp: &AppSnapshot,
                     .position(|(a, b)| a != b)
                     .unwrap_or_else(|| first.len().min(second.len()));
                 differences.push(format!(
-                    "{}: file contents differ ({} vs {} bytes, first differing byte at offset {})",
+                    "{}: file contents differ ({} vs {} bytes, first differing byte at offset {})\n  webrogue.json: {}\n  WRAPP:         {}",
                     path.display(),
                     first.len(),
                     second.len(),
                     first_difference,
+                    hex_context(first, first_difference),
+                    hex_context(second, first_difference),
                 ));
             }
             (Some(first), Some(second)) if first != second => {
@@ -446,6 +448,19 @@ fn assert_apps_byte_identical(from_json: &AppSnapshot, from_wrapp: &AppSnapshot,
          from the packed WRAPP:\n{}",
         differences.join("\n")
     );
+}
+
+fn hex_context(bytes: &[u8], offset: usize) -> String {
+    let start = offset.saturating_sub(16);
+    let end = (offset + 32).min(bytes.len());
+    if start >= end {
+        return "<eof>".to_owned();
+    }
+    let hex: Vec<String> = bytes[start..end]
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    format!("[{start}..{end}] {}", hex.join(" "))
 }
 
 fn describe_entry(entry: &AppEntry) -> String {
