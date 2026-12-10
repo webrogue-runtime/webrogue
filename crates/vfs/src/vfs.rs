@@ -66,6 +66,10 @@ impl VFS {
         };
         Self::build_real(config_path)
     }
+
+    pub fn is_wrapp(&self) -> bool {
+        matches!(self.0, VFSInner::Wrapp(_))
+    }
 }
 
 impl VFS {

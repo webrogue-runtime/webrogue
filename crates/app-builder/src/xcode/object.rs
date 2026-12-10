@@ -1,7 +1,7 @@
 use std::fs::File;
 
 use webrogue_cli_goodies::step;
-use webrogue_object_compiler::{Target, compile_wrapp_to_object};
+use webrogue_object_compiler::{AotSymbol, Target, compile_wrapp_to_object};
 
 use super::types::Destination;
 
@@ -21,6 +21,7 @@ pub fn compile(
                     Target::x86_64AppleDarwin,
                     cache,
                     false,
+                    AotSymbol::Guest,
                 )
             })?;
             step("Compiling AOT object for AArch64 macOS".to_owned(), || {
@@ -30,6 +31,7 @@ pub fn compile(
                     Target::ARM64AppleDarwin,
                     cache,
                     false,
+                    AotSymbol::Guest,
                 )
             })?;
         }
@@ -41,6 +43,7 @@ pub fn compile(
                     Target::ARM64AppleIOS,
                     cache,
                     false,
+                    AotSymbol::Guest,
                 )
             })?;
         }
@@ -54,6 +57,7 @@ pub fn compile(
                         Target::ARM64AppleIOSSIM,
                         cache,
                         false,
+                        AotSymbol::Guest,
                     )
                 },
             )?;
@@ -66,6 +70,7 @@ pub fn compile(
                         Target::X86_64AppleIOSSIM,
                         cache,
                         false,
+                        AotSymbol::Guest,
                     )
                 },
             )?;

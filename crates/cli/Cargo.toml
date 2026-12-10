@@ -29,7 +29,6 @@ hub = [
     "dep:tokio-tungstenite",
     "dep:futures-util",
     "dep:rand",
-    "dep:tempfile",
     "__rustls",
 ]
 hub-run = [
@@ -62,12 +61,7 @@ internal-compile-object = [
     "internal",
     "dep:webrogue-object-compiler"
 ]
-wasm-opt = [
-    "dep:wasm-opt",
-    "dep:webrogue-wasm-processing",
-    "webrogue-wasm-processing/wasm-opt",
-    "dep:tempfile",
-]
+wasm-opt = ["dep:wasm-opt", "webrogue-wasm-processing/wasm-opt"]
 no-internal = []
 _vulkan = [
     "dep:webrogue-gfx-winit",
@@ -104,8 +98,8 @@ webrogue-licenses = { workspace = true }
 webrogue-android-apk = { workspace = true, optional = true }
 webrogue-vfs = { workspace = true, features = ["archive"] }
 wasm-opt = { workspace = true, default-features = false, optional = true }
-webrogue-wasm-processing = { workspace = true, optional = true }
-tempfile = { workspace = true, optional = true }
+webrogue-wasm-processing = { workspace = true }
+tempfile = { workspace = true }
 webrogue-object-compiler = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]

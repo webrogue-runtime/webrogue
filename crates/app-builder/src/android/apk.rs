@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use anyhow::Context as _;
 use webrogue_android_apk::{ApkConfig, ApkContents, Library, ResFile, SigningKey};
 use webrogue_cli_goodies::step;
-use webrogue_object_compiler::compile_wrapp_to_object;
-use webrogue_vfs::{ArchiveOptions, VFS};
+use webrogue_object_compiler::{AotSymbol, compile_wrapp_to_object};
+use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS};
 
 use crate::{
     android::{AndroidArch, Signing},
@@ -44,7 +44,13 @@ pub fn build(
 
     let mut swrapp = tempfile::tempfile().context("failed to create a temporary WRAPP file")?;
     step("Generating stripped WRAPP file".to_owned(), || {
-        webrogue_vfs::archive(&vfs, &mut swrapp, ArchiveOptions { keep_wasm: false })
+        webrogue_vfs::archive(
+            &vfs,
+            &mut swrapp,
+            ArchiveOptions {
+                wasm: ArchiveWasmAction::Omit,
+            },
+        )
     })?;
 
     let icons_data = webrogue_icons::IconsData::from_vfs(&vfs)?;
@@ -84,6 +90,7 @@ pub fn build(
                 arch.target(),
                 cache,
                 true,
+                AotSymbol::Guest,
             )
         })?;
 

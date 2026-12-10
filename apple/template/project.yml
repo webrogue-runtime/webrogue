@@ -29,6 +29,7 @@ settings:
       CODE_SIGN_IDENTITY: "-"
       CARGO_CONFIG: Release
       CODE_SIGN_STYLE: Manual
+      DEBUG_INFORMATION_FORMAT: dwarf
 options:
   createIntermediateGroups: true
 targets:
@@ -36,10 +37,10 @@ targets:
     type: application
     platform: macOS
     sources:
-    - macos/main.m
-    - aot.swrapp
-    - aot.xcconfig
-    - AppIcon.icon
+      - macos/main.m
+      - aot.swrapp
+      - aot.xcconfig
+      - AppIcon.icon
     configFiles:
       Debug: aot.xcconfig
       Release: aot.xcconfig
@@ -54,31 +55,32 @@ targets:
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_KEY_CFBundleDisplayName: $(WEBROGUE_APPLICATION_NAME)
         OTHER_LDFLAGS:
+          - "-Wl,-reproducible"
           - "-lwebrogue_macos"
           - "-lVirGL"
           - "${BUILT_PRODUCTS_DIR}/aot_lipo.o"
         LIBRARY_SEARCH_PATHS: "$(BUILT_PRODUCTS_DIR)"
     dependencies:
-    - bundle: libMoltenVK.dylib
-      embed: true
-      codeSign: true
-      dependencies:
-    - sdk: Quartz.framework
-    - sdk: Metal.framework
-    - sdk: IOKit.framework
-    - sdk: GameController.framework
-    - sdk: ForceFeedback.framework
-    - sdk: CoreVideo.framework
-    - sdk: CoreHaptics.framework
-    - sdk: CoreFoundation.framework
-    - sdk: CoreAudio.framework
-    - sdk: Cocoa.framework
-    - sdk: Carbon.framework
-    - sdk: AudioToolbox.framework
-    - sdk: libc++.tbd
-    - sdk: libc++abi.tbd
+      - bundle: libMoltenVK.dylib
+        embed: true
+        codeSign: true
+        dependencies:
+      - sdk: Quartz.framework
+      - sdk: Metal.framework
+      - sdk: IOKit.framework
+      - sdk: GameController.framework
+      - sdk: ForceFeedback.framework
+      - sdk: CoreVideo.framework
+      - sdk: CoreHaptics.framework
+      - sdk: CoreFoundation.framework
+      - sdk: CoreAudio.framework
+      - sdk: Cocoa.framework
+      - sdk: Carbon.framework
+      - sdk: AudioToolbox.framework
+      - sdk: libc++.tbd
+      - sdk: libc++abi.tbd
     preBuildScripts:
-      - script: "cd \"${BUILT_PRODUCTS_DIR}\"; sh ${SRCROOT}/scripts/copy_bin.sh"
+      - script: 'cd "${BUILT_PRODUCTS_DIR}"; sh ${SRCROOT}/scripts/copy_bin.sh'
         name: Copy libraries
         inputFiles:
           - ${SRCROOT}/scripts/copy_bin.sh
@@ -102,13 +104,13 @@ targets:
     type: application
     platform: iOS
     sources:
-    - ios/Assets.xcassets
-    - ios/Info.plist
-    - ios/LaunchScreen.storyboard
-    - ios/main.m
-    - aot.swrapp
-    - aot.xcconfig
-    - AppIcon.icon
+      - ios/Assets.xcassets
+      - ios/Info.plist
+      - ios/LaunchScreen.storyboard
+      - ios/main.m
+      - aot.swrapp
+      - aot.xcconfig
+      - AppIcon.icon
     configFiles:
       Debug: aot.xcconfig
       Release: aot.xcconfig
@@ -120,10 +122,11 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(WEBROGUE_APPLICATION_ID)
         PRODUCT_NAME: $(WEBROGUE_APPLICATION_NAME)
         OTHER_LDFLAGS:
-        - "-lwebrogue_ios"
-        - "-lrunnerlib"
-        - "-lVirGL"
-        - "${BUILT_PRODUCTS_DIR}/aot_lipo.o"
+          - "-Wl,-reproducible"
+          - "-lwebrogue_ios"
+          - "-lrunnerlib"
+          - "-lVirGL"
+          - "${BUILT_PRODUCTS_DIR}/aot_lipo.o"
         LIBRARY_SEARCH_PATHS: "$(BUILT_PRODUCTS_DIR)"
         INFOPLIST_KEY_CFBundleDisplayName: $(WEBROGUE_APPLICATION_NAME)
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
@@ -132,27 +135,27 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: true
         INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen.storyboard
     dependencies:
-    - sdk: UIKit.framework
-    - sdk: QuartzCore.framework
-    - sdk: Metal.framework
-    - sdk: IOKit.framework
-    - sdk: GameController.framework
-    - sdk: CoreVideo.framework
-    - sdk: CoreMotion.framework
-    - sdk: CoreHaptics.framework
-    - sdk: CoreGraphics.framework
-    - sdk: CoreFoundation.framework
-    - sdk: CoreBluetooth.framework
-    - sdk: CoreAudio.framework
-    - sdk: AVFoundation.framework
-    - sdk: AudioToolbox.framework
-    - sdk: IOSurface.framework
-    - framework: bin/MoltenVK.xcframework
-      embed: false
-    - sdk: libc++.tbd
-    - sdk: libc++abi.tbd
+      - sdk: UIKit.framework
+      - sdk: QuartzCore.framework
+      - sdk: Metal.framework
+      - sdk: IOKit.framework
+      - sdk: GameController.framework
+      - sdk: CoreVideo.framework
+      - sdk: CoreMotion.framework
+      - sdk: CoreHaptics.framework
+      - sdk: CoreGraphics.framework
+      - sdk: CoreFoundation.framework
+      - sdk: CoreBluetooth.framework
+      - sdk: CoreAudio.framework
+      - sdk: AVFoundation.framework
+      - sdk: AudioToolbox.framework
+      - sdk: IOSurface.framework
+      - framework: bin/MoltenVK.xcframework
+        embed: false
+      - sdk: libc++.tbd
+      - sdk: libc++abi.tbd
     preBuildScripts:
-      - script: "cd \"${BUILT_PRODUCTS_DIR}\"; sh ${SRCROOT}/scripts/copy_bin_ios.sh"
+      - script: 'cd "${BUILT_PRODUCTS_DIR}"; sh ${SRCROOT}/scripts/copy_bin_ios.sh'
         name: Copy libraries
         inputFiles:
           - ${SRCROOT}/scripts/copy_bin_ios.sh
@@ -171,7 +174,7 @@ targets:
         inputFiles:
           - ${SRCROOT}/aot/aot.x86_64.iphonesimulator.o
           - ${SRCROOT}/aot/aot.arm64.iphonesimulator.o
-          - ${SRCROOT}/aot/aot.arm64.iphoneos.o 
+          - ${SRCROOT}/aot/aot.arm64.iphoneos.o
           - ${SRCROOT}/scripts/lipo_object_combiner.sh
         outputFiles:
           - ${BUILT_PRODUCTS_DIR}/aot_lipo.o

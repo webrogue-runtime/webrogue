@@ -71,6 +71,7 @@ pub enum Commands {
         /// This is experimental. It packs the AOT result directly into an APK
         /// and signs it with APK Signature Scheme v2.
         #[arg(long)]
+        #[serde(default)]
         experimental_no_gradle: bool,
     },
     /// Build Windows app
@@ -88,6 +89,7 @@ pub enum Commands {
         /// It allow stdin/stdout/stderr to work, but opens console window upon launch.
         /// It also makes cmd pop up on launch, so this option is not recommended.
         #[arg(long)]
+        #[serde(default)]
         console: bool,
         // /// Specify the Vulkan fallback renderer to use.
         // /// Some Windows machines may lack support of Vulkan due to missing or outdated drivers or unsupported hardware.

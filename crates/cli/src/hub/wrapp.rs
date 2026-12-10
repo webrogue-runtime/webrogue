@@ -10,7 +10,7 @@ use webrogue_hub_client::{
         models,
     },
 };
-use webrogue_vfs::ArchiveOptions;
+use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction};
 
 const PART_BATCH: usize = 50;
 
@@ -27,6 +27,9 @@ pub enum WrappCommand {
         /// WRAPP ID and its public URL are preserved.
         #[arg(long, conflicts_with = "name")]
         id: Option<String>,
+        /// Keep WebAssembly as-is, without optimizations
+        #[arg(long)]
+        keep_wasm: bool,
     },
     /// Download a WRAPP from Webrogue Hub
     Download {
@@ -57,7 +60,9 @@ pub async fn run(command: &WrappCommand, api_key: &str) -> anyhow::Result<()> {
             wrapp_path,
             name,
             id,
+            keep_wasm,
         } => {
+            let keep_wasm = *keep_wasm;
             let wrapp_path = wrapp_path.clone();
             let (packed_wrapp, wrapp_name) =
                 webrogue_cli_goodies::step_async("Packing WRAPP file".to_string(), async move {
@@ -67,7 +72,23 @@ pub async fn run(command: &WrappCommand, api_key: &str) -> anyhow::Result<()> {
                         webrogue_vfs::archive(
                             &vfs,
                             &mut packed_wrapp,
-                            ArchiveOptions { keep_wasm: true },
+                            ArchiveOptions {
+                                wasm: if keep_wasm {
+                                    ArchiveWasmAction::Keep
+                                } else {
+                                    ArchiveWasmAction::Modify(Box::new(|wasm| {
+                                        let dir = tempfile::tempdir()?;
+                                        let tmp1 = dir.path().join("in.wasm");
+                                        let tmp2 = dir.path().join("out.wasm");
+                                        Ok(Some(
+                                            webrogue_wasm_processing::optimize(
+                                                &wasm, &tmp1, &tmp2,
+                                            )?
+                                            .unwrap_or(wasm),
+                                        ))
+                                    }))
+                                },
+                            },
                         )?;
                         Ok((packed_wrapp, vfs.config().name.clone()))
                     })
