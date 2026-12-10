@@ -1,6 +1,6 @@
 use std::{collections::BTreeMap, fs::File, io::Write, path::absolute};
 use webrogue_cli_goodies::step;
-use webrogue_object_compiler::compile_wrapp_to_object;
+use webrogue_object_compiler::{AotSymbol, compile_wrapp_to_object};
 use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, config::Config};
 
 use crate::{
@@ -128,6 +128,7 @@ pub fn build(
                 arch.target(),
                 cache,
                 true,
+                AotSymbol::Guest,
             )
         })?;
 

@@ -8,7 +8,7 @@ use std::{
 use schemars::JsonSchema;
 use serde::Deserialize;
 use webrogue_cli_goodies::step;
-use webrogue_object_compiler::{Target, compile_wrapp_to_object};
+use webrogue_object_compiler::{AotSymbol, Target, compile_wrapp_to_object};
 use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive};
 
 use crate::aot_artifacts::{AotArtifactType, LinuxArchLibC, VulkanPresence};
@@ -111,6 +111,7 @@ pub fn build_linux(
                     },
                     cache,
                     false,
+                    AotSymbol::Guest,
                 )
             })?;
             step("Linking native binary".to_owned(), || {
@@ -134,6 +135,7 @@ pub fn build_linux(
                     },
                     cache,
                     false,
+                    AotSymbol::Guest,
                 )
             })?;
             step("Linking native binary".to_owned(), || {

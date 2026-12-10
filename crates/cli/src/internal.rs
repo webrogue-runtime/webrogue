@@ -60,6 +60,7 @@ impl InternalCommand {
                     webrogue_object_compiler::Target::from_name(target)?,
                     None,
                     false,
+                    webrogue_object_compiler::AotSymbol::Guest,
                 )
             }
             #[cfg(feature = "internal-schema-dump")]

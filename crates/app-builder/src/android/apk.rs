@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use anyhow::Context as _;
 use webrogue_android_apk::{ApkConfig, ApkContents, Library, ResFile, SigningKey};
 use webrogue_cli_goodies::step;
-use webrogue_object_compiler::compile_wrapp_to_object;
+use webrogue_object_compiler::{AotSymbol, compile_wrapp_to_object};
 use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS};
 
 use crate::{
@@ -90,6 +90,7 @@ pub fn build(
                 arch.target(),
                 cache,
                 true,
+                AotSymbol::Guest,
             )
         })?;
 

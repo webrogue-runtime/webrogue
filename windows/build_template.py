@@ -26,24 +26,23 @@ os.environ["CC"] = "clang-cl"
 os.environ["CXX"] = "clang-cl"
 os.environ["RUSTUP_TOOLCHAIN"] = "nightly"
 
-empty_wrapp = os.path.join(repo_dir, "webrogue-sdk", "examples", "empty", "webrogue.json")
-if os.path.exists(empty_wrapp):
-    subprocess.run(
-        [
-            "cargo",
-            "run",
-            "--no-default-features",
-            "--features=internal-compile-object",
-            "--release",
-            "--",
-            "internal",
-            "compile-object",
-            str(empty_wrapp),
-            f"windows\\empty-{rust_arch}.obj",
-            f"{rust_arch}-windows-msvc"
-        ],
-        cwd=str(repo_dir),
-    ).check_returncode()
+empty_wrapp = os.path.join(repo_dir, "tests", "fixtures", "empty", "webrogue.json")
+subprocess.run(
+    [
+        "cargo",
+        "run",
+        "--no-default-features",
+        "--features=internal-compile-object",
+        "--release",
+        "--",
+        "internal",
+        "compile-object",
+        str(empty_wrapp),
+        f"windows\\empty-{rust_arch}.obj",
+        f"{rust_arch}-windows-msvc",
+    ],
+    cwd=str(repo_dir),
+).check_returncode()
 
 def batched(iterable, n):
     l = len(iterable)
@@ -179,7 +178,7 @@ for is_vulkan in [False, True]:
     )
     if lib_content_result.returncode:
         print(lib_content_result.stdout.decode())
-        quit()
+        sys.exit(1)
     lib_content = lib_content_result.stdout.decode()
 
     lld_outputs: list[str] = []
@@ -207,7 +206,7 @@ for is_vulkan in [False, True]:
         )
         if lld_content_result.returncode:
             print(lld_content_result.stderr.decode())
-            quit()
+            sys.exit(1)
         lld_outputs.append(lld_content_result.stderr.decode())
 
     prefix_str_1 = "lld-link: Loaded webrogue_aot_lib.lib("

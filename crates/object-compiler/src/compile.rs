@@ -2,12 +2,28 @@ use std::io::Write;
 
 use wasmtime::Cache;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AotSymbol {
+    Guest,
+    Lld,
+}
+
+impl AotSymbol {
+    pub fn name(&self) -> &'static str {
+        match self {
+            AotSymbol::Guest => "WEBROGUE_AOT",
+            AotSymbol::Lld => "WEBROGUE_LLD_AOT",
+        }
+    }
+}
+
 pub fn compile_wrapp_to_object(
     wasm: &[u8],
     output: impl Write,
     target: crate::Target,
     cache: Option<&std::path::PathBuf>,
     export_dynamic: bool,
+    symbol: AotSymbol,
 ) -> anyhow::Result<()> {
     let mut config = webrogue_wasmtime_common::aot_config();
     config.target(target.name())?;
@@ -32,7 +48,7 @@ pub fn compile_wrapp_to_object(
     main_data.extend_from_slice(&cwasm);
 
     let main_symbol = obj.add_symbol(object::write::Symbol {
-        name: b"WEBROGUE_AOT".into(),
+        name: symbol.name().as_bytes().into(),
         value: 0,
         size: 0,
         kind: object::SymbolKind::Text,

@@ -7,6 +7,8 @@ use anyhow::Context as _;
 use wasmtime::{Engine, component::Linker};
 use wasmtime_wasi::{I32Exit, ResourceTable, WasiCtx, WasiView, p3::bindings::Command};
 
+webrogue_aot_data::define_webrogue_aot_component!(WEBROGUE_LLD_AOT);
+
 pub struct State {
     pub wasi_ctx: WasiCtx,
     pub resource_table: ResourceTable,
@@ -27,7 +29,7 @@ pub fn run_lld(args: Vec<String>, input_files: Vec<(PathBuf, String)>) -> anyhow
     config.with_custom_code_memory(Some(Arc::new(webrogue_aot_data::StaticCodeMemory {})));
 
     let engine = Engine::new(&config)?;
-    let component = webrogue_aot_data::component(&engine)?;
+    let component = embedded_aot_component(&engine)?;
 
     let mut linker = Linker::<State>::new(&engine);
     wasmtime_wasi::p3::add_to_linker(&mut linker)?;

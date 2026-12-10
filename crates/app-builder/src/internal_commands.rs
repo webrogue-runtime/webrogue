@@ -29,6 +29,7 @@ impl InternalCommands {
                     target,
                     None,
                     true,
+                    webrogue_object_compiler::AotSymbol::Guest,
                 )?;
                 crate::android::link::link(
                     &object_file,

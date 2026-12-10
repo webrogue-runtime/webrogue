@@ -2,7 +2,7 @@ use std::env;
 use std::fs::File;
 use std::path::PathBuf;
 use std::str::FromStr as _;
-use webrogue_object_compiler::Target;
+use webrogue_object_compiler::{AotSymbol, Target};
 
 fn main() {
     let target_arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap();
@@ -57,6 +57,7 @@ fn main() {
         },
         None,
         false,
+        AotSymbol::Lld,
     )
     .unwrap();
 
