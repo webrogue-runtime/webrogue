@@ -27,7 +27,11 @@ pub fn build(
     let vfs = VFS::build_from_path(wrapp_path)?;
     let config = vfs.config().clone();
 
-    let vulkan = if config.vulkan_rendering_requirement().to_bool_option().unwrap_or(true) {
+    let vulkan = if config
+        .vulkan_rendering_requirement()
+        .to_bool_option()
+        .unwrap_or(true)
+    {
         VulkanPresence::Enabled
     } else {
         VulkanPresence::Disabled
