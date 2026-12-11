@@ -39,7 +39,7 @@ impl InternalRunCommand {
             height: self.window_height,
             last_frame: last_frame.clone(),
         }));
-        let runtime = webrogue_wasmtime::Runtime::new(system, vfs, &self.persistent_dir);
+        let runtime = webrogue_wasmtime::Runtime::new(vfs, &self.persistent_dir).use_gfx(system);
         let mut runtime = runtime.jit();
         // Like the public CLI runner, let traps terminate this child process directly.
         unsafe {

@@ -3,7 +3,9 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use std::{fs::File, io::Write as _};
 use webrogue_cli_goodies::step;
-use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, config::Requirement};
+use webrogue_vfs::{
+    ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, config::SoftRequirement,
+};
 
 use crate::{aot_artifacts::AotArtifactType, utils::copy_dir_recursive};
 
@@ -49,7 +51,8 @@ pub fn run(args: XcodeArgs, command: &XcodeCommands) -> anyhow::Result<()> {
     let mut old_stamp = read_stamp(args.build_dir).ok();
     let old_config = old_stamp.as_ref().map(|stamp| &stamp.config);
 
-    let is_simulator_supported = wrapp_config.vulkan_requirement() != Requirement::Required;
+    let is_simulator_supported =
+        wrapp_config.vulkan_rendering_requirement() != SoftRequirement::Required;
 
     if old_stamp.as_ref().map(|stamp| &stamp.template_id) != Some(&template_id)
         || old_config != Some(&wrapp_config)
@@ -64,7 +67,7 @@ pub fn run(args: XcodeArgs, command: &XcodeCommands) -> anyhow::Result<()> {
 
             for platform in ["macos", "iphoneos", "iphonesimulator"] {
                 let is_vulkan_needed = wrapp_config
-                    .vulkan_requirement()
+                    .vulkan_rendering_requirement()
                     .to_bool_option()
                     .unwrap_or(platform != "iphonesimulator");
 

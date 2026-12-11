@@ -78,7 +78,7 @@ serde = { workspace = true }
 schemars = { workspace = true }
 webrogue-cli-goodies = { workspace = true }
 
-webrogue-wasmtime = { workspace = true, features = ["jit", "cache", "debug"], optional = true }
+webrogue-wasmtime = { workspace = true, features = ["jit", "cache", "debug", "gfx"], optional = true }
 webrogue-gfx-winit = { workspace = true, optional = true }
 webrogue-gfx = { workspace = true, optional = true }
 webrogue-app-builder = { workspace = true, optional = true }

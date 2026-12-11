@@ -16,7 +16,8 @@ interface types {
 		android-light-background-data-url: string,
 		android-dark-icon-data-url: string,
 		android-dark-background-data-url: string,
-		vulkan-requirement: requirement,
+		vulkan-rendering-requirement: requirement,
+		software-rendering-requirement: requirement,
 		android-app-id: string,
 		android-version-code: u32,
 	}

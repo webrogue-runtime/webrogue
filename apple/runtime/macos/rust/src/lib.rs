@@ -2,19 +2,21 @@ use std::path::PathBuf;
 
 fn main(wrapp_path: String, persistent_path: String) -> anyhow::Result<()> {
     let vfs = webrogue_vfs::VFS::build_from_path(&wrapp_path)?;
-    let vulkan_requirement = vfs.config().vulkan_requirement().to_bool_option();
+    let vulkan_rendering_requirement = vfs.config().vulkan_rendering_requirement().to_bool_option();
     let persistent_path = PathBuf::from(persistent_path);
 
     webrogue_gfx_winit::SimpleWinitBuilder::with_default_event_loop()?.run(
         move |gfx_system| {
             webrogue_wasmtime::block_on_default_executor(async move {
                 #[cfg(feature = "runner")]
-                return webrogue_wasmtime::Runtime::new(gfx_system, vfs, &persistent_path)
+                return webrogue_wasmtime::Runtime::new(vfs, &persistent_path)
+                    .use_gfx(gfx_system)
                     .aot()
                     .run()
                     .await;
                 #[cfg(feature = "runtime")]
-                return webrogue_wasmtime::Runtime::new(gfx_system, vfs, &persistent_path)
+                return webrogue_wasmtime::Runtime::new(vfs, &persistent_path)
+                    .use_gfx(gfx_system)
                     .jit()
                     .run()
                     .await;
@@ -27,7 +29,7 @@ fn main(wrapp_path: String, persistent_path: String) -> anyhow::Result<()> {
                 }
             })
         },
-        vulkan_requirement,
+        vulkan_rendering_requirement,
     )?
 }
 

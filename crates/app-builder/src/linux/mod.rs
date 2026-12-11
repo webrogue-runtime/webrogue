@@ -11,7 +11,7 @@ use webrogue_cli_goodies::step;
 use webrogue_object_compiler::{AotSymbol, Target, compile_wrapp_to_object};
 use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive};
 
-use crate::aot_artifacts::{AotArtifactType, LinuxArchLibC, VulkanPresence};
+use crate::aot_artifacts::{AotArtifactType, GraphicsPresence, LinuxArchLibC, VulkanPresence};
 
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
 pub enum LibC {
@@ -88,17 +88,29 @@ pub fn build_linux(
             .ok_or(anyhow::anyhow!("Path error"))?,
     )?;
     let config = vfs.config();
-    let vulkan = if config.vulkan_requirement().to_bool_option().unwrap_or(true) {
-        VulkanPresence::Enabled
+
+    let graphics = if config.any_rendering_requirement() {
+        GraphicsPresence::Enabled(
+            if config
+                .vulkan_rendering_requirement()
+                .to_bool_option()
+                .unwrap_or(true)
+            {
+                VulkanPresence::Enabled
+            } else {
+                VulkanPresence::Disabled
+            },
+        )
     } else {
-        VulkanPresence::Disabled
+        GraphicsPresence::Disabled
     };
+
     let wasm = step("Processing WASM code".to_owned(), || {
         crate::utils::process_wasm(wrapp_file_path)
     })?;
     let arch_libc = LinuxArchLibC { arch, libc };
     let common_artifacts_dir = AotArtifactType::LinuxCommon(arch_libc).dir_path()?;
-    let artifacts_dir = AotArtifactType::Linux(arch_libc, vulkan).dir_path()?;
+    let artifacts_dir = AotArtifactType::Linux(arch_libc, graphics).dir_path()?;
     match libc {
         LibC::GLibC => {
             step("Compiling AOT object".to_owned(), || {

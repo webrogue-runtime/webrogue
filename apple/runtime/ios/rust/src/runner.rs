@@ -4,17 +4,18 @@ fn main(wrapp_path: String, persistent_path: String) -> anyhow::Result<()> {
     let vfs = webrogue_vfs::VFS::build_from_path(&PathBuf::from_str(&wrapp_path)?)?;
     let persistent_dir = PathBuf::from_str(&persistent_path)?;
     let config = vfs.config();
-    let vulkan_requirement = config.vulkan_requirement().to_bool_option();
+    let vulkan_rendering_requirement = config.vulkan_rendering_requirement().to_bool_option();
 
     webrogue_gfx_winit::SimpleWinitBuilder::with_default_event_loop()?.run(
         move |gfx_system| {
             webrogue_wasmtime::block_on_default_executor(
-                webrogue_wasmtime::Runtime::new(gfx_system, vfs, &persistent_dir)
+                webrogue_wasmtime::Runtime::new(vfs, &persistent_dir)
+                    .use_gfx(gfx_system)
                     .aot()
                     .run(),
             )
         },
-        vulkan_requirement,
+        vulkan_rendering_requirement,
     )?
 }
 

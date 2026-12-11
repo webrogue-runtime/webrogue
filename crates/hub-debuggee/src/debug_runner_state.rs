@@ -49,7 +49,8 @@ impl DebugRunnerConfig {
         let task = tokio::task::spawn(async move {
             let config = vfs.config();
             let persistent_path = webrogue_common::wrapp_persistent_dir_path(&storage, &config.id);
-            let runtime = webrogue_wasmtime::Runtime::new(gfx_system, vfs, &persistent_path);
+            let runtime =
+                webrogue_wasmtime::Runtime::new(vfs, &persistent_path).use_gfx(gfx_system);
             let mut runtime = runtime.jit();
             runtime.jit_profile(webrogue_wasmtime::JitProfile::Debug);
             runtime.debug_connection_factory(

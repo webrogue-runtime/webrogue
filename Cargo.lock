@@ -8367,7 +8367,6 @@ dependencies = [
  "webrogue-gfx",
  "webrogue-gfx-winit",
  "webrogue-vfs",
- "webrogue-virgl",
  "webrogue-wasmtime",
  "windows",
 ]

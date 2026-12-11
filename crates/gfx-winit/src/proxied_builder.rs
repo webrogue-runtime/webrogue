@@ -74,7 +74,7 @@ impl ProxiedWinitBuilder {
         self
     }
 
-    pub fn to_system(self, vulkan_requirement: Option<bool>) -> anyhow::Result<System> {
+    pub fn to_system(self, vulkan_rendering_requirement: Option<bool>) -> anyhow::Result<System> {
         let (mailbox, windows, surface_lifecycle, icons) = self.proxy.with_state(|state| {
             (
                 state.mailbox.clone(),
@@ -85,7 +85,7 @@ impl ProxiedWinitBuilder {
         });
         let system = WinitSystem::new(
             mailbox,
-            vulkan_requirement,
+            vulkan_rendering_requirement,
             self.window_attributes_fn.clone(),
             windows,
             surface_lifecycle,
@@ -98,12 +98,12 @@ impl ProxiedWinitBuilder {
     pub fn run<Output>(
         self,
         body_fn: impl FnOnce(System) -> Output + Send + 'static,
-        vulkan_requirement: Option<bool>,
+        vulkan_rendering_requirement: Option<bool>,
     ) -> anyhow::Result<Output>
     where
         Output: Send + 'static,
     {
-        let system = self.to_system(vulkan_requirement)?;
+        let system = self.to_system(vulkan_rendering_requirement)?;
 
         Ok(body_fn(system))
     }

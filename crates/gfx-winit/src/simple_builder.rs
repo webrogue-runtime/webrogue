@@ -27,7 +27,7 @@ struct App {
     pub create_system_fn: Option<CreateSystemFn>,
     pub proxy_callback: Option<ProxyCallback>,
     pub proxy: Option<WinitProxy>,
-    pub vulkan_requirement: Option<bool>,
+    pub vulkan_rendering_requirement: Option<bool>,
     pub window_registry: WindowRegistry,
 }
 
@@ -100,7 +100,7 @@ impl App {
         if let Some(proxy_callback) = self.proxy_callback.take() {
             proxy_callback(proxy);
         }
-        let vulkan_requirement = self.vulkan_requirement;
+        let vulkan_rendering_requirement = self.vulkan_rendering_requirement;
         std::thread::Builder::new()
             .name("wasi-main".to_owned())
             .spawn(move || {
@@ -109,7 +109,7 @@ impl App {
                         body_fn(winit_system);
                         body_fn_mailbox.execute(|event_loop, _window_registry| event_loop.exit());
                     },
-                    vulkan_requirement,
+                    vulkan_rendering_requirement,
                 );
                 if let Err(error) = result {
                     set_error_fn(error);
@@ -186,7 +186,7 @@ impl SimpleWinitBuilder {
     pub fn run<Output>(
         self,
         body_fn: impl FnOnce(System) -> Output + Send + 'static,
-        vulkan_requirement: Option<bool>,
+        vulkan_rendering_requirement: Option<bool>,
     ) -> anyhow::Result<Output>
     where
         Output: Send + 'static,
@@ -208,7 +208,7 @@ impl SimpleWinitBuilder {
             body_fn: Some(Box::new(wrapped_body_fn)),
             set_error_fn: Some(Box::new(set_error_fn)),
             proxy_callback: self.proxy_callback,
-            vulkan_requirement,
+            vulkan_rendering_requirement,
             create_system_fn: Some(Box::new(move |event_loop_proxy| {
                 let (mut builder, mailbox) = ProxiedWinitBuilder::new(event_loop_proxy);
                 builder = builder

@@ -80,6 +80,7 @@ async fn fetch_bytes(url: &str) -> Result<Vec<u8>, JsValue> {
 struct App {
     proxy: Option<WinitProxy>,
     window_registry: WindowRegistry,
+    #[allow(dead_code)]
     worker_script_url: String,
 }
 
