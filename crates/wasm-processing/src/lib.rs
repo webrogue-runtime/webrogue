@@ -1,6 +1,8 @@
 mod compose;
+mod validate;
 
 pub use compose::compose;
+pub use validate::validate;
 
 cfg_select! {
     feature = "wasm-opt" => {

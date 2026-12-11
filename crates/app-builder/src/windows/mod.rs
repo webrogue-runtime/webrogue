@@ -113,6 +113,7 @@ pub fn build(
             cache,
             false,
             AotSymbol::Guest,
+            config.any_rendering_requirement(),
         )
     })?;
 

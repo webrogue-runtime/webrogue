@@ -36,6 +36,7 @@ pub fn build(
     } else {
         VulkanPresence::Disabled
     };
+    let gfx_allowed = wrapp_config.any_rendering_requirement();
 
     let debug = matches!(signing, Signing::Debug);
     let mut package = config.android_app_id();
@@ -95,6 +96,7 @@ pub fn build(
                 cache,
                 true,
                 AotSymbol::Guest,
+                gfx_allowed,
             )
         })?;
 

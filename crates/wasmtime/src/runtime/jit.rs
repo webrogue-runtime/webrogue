@@ -63,6 +63,12 @@ impl JitRuntime {
         use webrogue_vfs::MAIN_WASM_VFS_PATH;
 
         let mut config = webrogue_wasmtime_common::base_config();
+
+        #[cfg(feature = "pulley")]
+        if self.base.pulley {
+            crate::runtime::apply_pulley_target(&mut config);
+        }
+
         config
             .wasm_backtrace_details(wasmtime::WasmBacktraceDetails::Enable)
             .debug_info(false);
@@ -84,9 +90,11 @@ impl JitRuntime {
         if self.base.debug_connection_factory.is_some() {
             anyhow::ensure!(matches!(&self.jit_profile, JitProfile::Debug))
         }
+        let strategy;
         match &self.jit_profile {
             #[cfg(feature = "debug")]
             JitProfile::Debug => {
+                strategy = wasmtime::Strategy::Cranelift;
                 config
                     .cranelift_opt_level(wasmtime::OptLevel::None)
                     .guest_debug(true)
@@ -96,6 +104,7 @@ impl JitRuntime {
                     .async_stack_size(4 * 1024 * 1024);
             }
             JitProfile::FastExecution => {
+                strategy = wasmtime::Strategy::Cranelift;
                 config
                     .cranelift_opt_level(wasmtime::OptLevel::Speed)
                     .cranelift_regalloc_algorithm(wasmtime::RegallocAlgorithm::Backtracking)
@@ -105,8 +114,8 @@ impl JitRuntime {
                 webrogue_gfx::shadow_blob::external_signal_handler_installed();
             }
             JitProfile::FastCompilation => {
+                strategy = wasmtime::Strategy::Winch;
                 config
-                    .strategy(wasmtime::Strategy::Winch)
                     .cranelift_opt_level(wasmtime::OptLevel::Speed)
                     .cranelift_regalloc_algorithm(wasmtime::RegallocAlgorithm::SinglePass)
                     .compiler_inlining(Inlining::Intrinsics)
@@ -115,6 +124,14 @@ impl JitRuntime {
                 webrogue_gfx::shadow_blob::external_signal_handler_installed();
             }
         };
+
+        #[cfg(feature = "pulley")]
+        let strategy = if self.base.pulley {
+            wasmtime::Strategy::Cranelift
+        } else {
+            strategy
+        };
+        config.strategy(strategy);
 
         let enable_epoch_interruption = !self.is_panic_allowed || {
             #[cfg(feature = "debug")]
@@ -142,6 +159,10 @@ impl JitRuntime {
                 webrogue_wasm_processing::optimize(&component, &tmp1, &tmp2)?.unwrap_or(component);
         }
         let component = webrogue_wasm_processing::compose(component)?;
+        webrogue_wasm_processing::validate(
+            &component,
+            self.base.vfs.config().any_rendering_requirement(),
+        )?;
         let component = wasmtime::component::Component::from_binary(&engine, &component)?;
         run_component(self.base, engine, component).await
     }

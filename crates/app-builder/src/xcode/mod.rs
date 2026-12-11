@@ -54,6 +54,8 @@ pub fn run(args: XcodeArgs, command: &XcodeCommands) -> anyhow::Result<()> {
     let is_simulator_supported =
         wrapp_config.vulkan_rendering_requirement() != SoftRequirement::Required;
 
+    let gfx_allowed = wrapp_config.any_rendering_requirement();
+
     if old_stamp.as_ref().map(|stamp| &stamp.template_id) != Some(&template_id)
         || old_config != Some(&wrapp_config)
     {
@@ -139,7 +141,13 @@ WEBROGUE_APPLICATION_VERSION = {}
     })?;
     match command {
         XcodeCommands::Macos { config } => {
-            object::compile(types::Destination::MacOS, &wasm, args.build_dir, args.cache)?;
+            object::compile(
+                types::Destination::MacOS,
+                &wasm,
+                args.build_dir,
+                args.cache,
+                gfx_allowed,
+            )?;
             build::build(
                 args.build_dir,
                 config.unwrap_or(types::Configuration::Debug),
@@ -155,7 +163,7 @@ WEBROGUE_APPLICATION_VERSION = {}
             } else {
                 types::Destination::Ios
             };
-            object::compile(destination, &wasm, args.build_dir, args.cache)?;
+            object::compile(destination, &wasm, args.build_dir, args.cache, gfx_allowed)?;
             build::build(
                 args.build_dir,
                 config.unwrap_or(types::Configuration::ReleaseLocal),
@@ -163,14 +171,27 @@ WEBROGUE_APPLICATION_VERSION = {}
             )?;
         }
         XcodeCommands::Project {} => {
-            object::compile(types::Destination::MacOS, &wasm, args.build_dir, args.cache)?;
-            object::compile(types::Destination::Ios, &wasm, args.build_dir, args.cache)?;
+            object::compile(
+                types::Destination::MacOS,
+                &wasm,
+                args.build_dir,
+                args.cache,
+                gfx_allowed,
+            )?;
+            object::compile(
+                types::Destination::Ios,
+                &wasm,
+                args.build_dir,
+                args.cache,
+                gfx_allowed,
+            )?;
             if is_simulator_supported {
                 object::compile(
                     types::Destination::IOSSim,
                     &wasm,
                     args.build_dir,
                     args.cache,
+                    gfx_allowed,
                 )?;
             } else {
                 webrogue_cli_goodies::warning(NO_VULKAN_ON_SIM_ERROR);

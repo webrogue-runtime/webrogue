@@ -65,6 +65,7 @@ fn main() {
         None,
         false,
         AotSymbol::Lld,
+        false,
     )
     .unwrap();
 
