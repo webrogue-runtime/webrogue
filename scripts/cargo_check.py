@@ -78,7 +78,7 @@ if is_component_selected("cli"):
 
 if is_component_selected("aot-lib"):
     for target in native_targets:
-        for features in [[], ["gfx"] ["gfx", "vulkan"]]:
+        for features in [[], ["gfx"], ["gfx", "vulkan"]]:
             check(package="webrogue-aot-lib", target=target, features=features)
 
 if is_component_selected("android"):
