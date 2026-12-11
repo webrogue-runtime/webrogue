@@ -23,7 +23,6 @@ pub fn build(
         let mut xcbuild_command = std::process::Command::new("xcodebuild");
         for command in [&mut build_settings_command, &mut xcbuild_command] {
             command
-                .env("ZERO_AR_DATE", "1")
                 .arg("-project")
                 .arg(build_dir.join("webrogue.xcodeproj"))
                 .arg("-scheme")
