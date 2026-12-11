@@ -1,16 +1,15 @@
 # It might be needed to set LongPathsEnabled registry key to let MSVC function properly with CMake. Try this PowerShell command:
 # New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
 
-import json
 import os
 import sys
 import subprocess
-import requests
-import zipfile
+# import json
+# import requests
+# import zipfile
 
-template_dir = os.path.dirname(os.path.realpath(__file__))
-repo_dir = os.path.dirname(template_dir)
-sys.path.insert(0, os.path.join(repo_dir, "scripts"))
+repo_dir = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+template_dir = os.path.join(repo_dir, "windows")
 
 import tree_shake
 
@@ -53,8 +52,14 @@ common_out_dir = os.path.join(repo_dir, "aot_artifacts", f"windows-{rust_arch}cp
 if not os.path.exists(common_out_dir):
     os.makedirs(common_out_dir)
 
-for is_vulkan in [False, True]:
-    out_dir = os.path.join(repo_dir, "aot_artifacts", f"windows-{rust_arch}cpu-{"vulkan" if is_vulkan else "novulkan"}")
+feature_sets = [
+    ("nogfx", ()),
+    ("gfx-novulkan", ("gfx",)),
+    ("gfx-vulkan", ("gfx", "vulkan")),
+]
+
+for variant, features in feature_sets:
+    out_dir = os.path.join(repo_dir, "aot_artifacts", f"windows-{rust_arch}cpu-{variant}")
     if not os.path.exists(out_dir):
         os.makedirs(out_dir)
 
@@ -64,8 +69,8 @@ for is_vulkan in [False, True]:
         "-Z",
         "build-std",
     ]
-    if is_vulkan:
-        cargo_flags.append("--features=vulkan")
+    if features:
+        cargo_flags.append(f"--features={','.join(features)}")
 
     subprocess.run(
         [
