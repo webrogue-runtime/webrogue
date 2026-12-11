@@ -17,7 +17,8 @@ use crate::state::State;
 use crate::wasi_clocks::{self, WasiClocks};
 
 pub struct Runtime {
-    gfx_system: webrogue_gfx::System,
+    #[cfg(feature = "gfx")]
+    gfx_system: Option<webrogue_gfx::System>,
     vfs: VFS,
     persistent_dir: PathBuf,
     #[cfg(feature = "debug")]
@@ -25,9 +26,10 @@ pub struct Runtime {
 }
 
 impl Runtime {
-    pub fn new(gfx_system: webrogue_gfx::System, vfs: VFS, persistent_dir: &Path) -> Self {
+    pub fn new(vfs: VFS, persistent_dir: &Path) -> Self {
         Runtime {
-            gfx_system,
+            #[cfg(feature = "gfx")]
+            gfx_system: None,
             vfs,
             persistent_dir: persistent_dir.to_path_buf(),
             #[cfg(feature = "debug")]
@@ -35,8 +37,14 @@ impl Runtime {
         }
     }
 
+    #[cfg(feature = "gfx")]
+    pub fn use_gfx(mut self, gfx_system: webrogue_gfx::System) -> Self {
+        self.gfx_system = Some(gfx_system);
+        self
+    }
+
     #[cfg(feature = "pulley")]
-    pub fn use_pulley(&mut self) -> &mut Self {
+    pub fn use_pulley(mut self) -> Self {
         self.wasmtime_config
             .target(cfg_select! {
                 all(target_endian = "little", target_pointer_width = "32") => "pulley32",
@@ -69,7 +77,10 @@ async fn run_component(
     let mut linker = wasmtime::component::Linker::new(&engine);
     wasmtime_wasi::p3::add_to_linker(&mut linker)?;
     wasi_clocks::add_to_linker(&mut linker)?;
-    webrogue_gfx::add_to_linker(&mut linker)?;
+    #[cfg(feature = "gfx")]
+    if runtime.gfx_system.is_some() {
+        webrogue_gfx::add_to_linker(&mut linker)?;
+    }
     webrogue_vfs::add_to_linker(&mut linker)?;
     let mut wasi_ctx_builder = wasmtime_wasi::WasiCtx::builder();
 
@@ -134,6 +145,7 @@ async fn run_component(
     }
 
     let state = State {
+        #[cfg(feature = "gfx")]
         gfx: runtime.gfx_system,
         wasi_ctx: wasi_ctx_builder.build(),
         resource_table: wasmtime_wasi::ResourceTable::new(),
@@ -141,27 +153,33 @@ async fn run_component(
         wasi_clocks: WasiClocks::new(),
     };
     let mut store = wasmtime::Store::new(&engine, state);
-    #[cfg(not(target_os = "windows"))]
-    unsafe {
-        use wasmtime::unix::StoreExt;
 
-        store.set_signal_handler(move |signum, siginfo, _| {
-            let Some(addr) = webrogue_gfx::shadow_blob::get_segfault_addr(signum, siginfo) else {
-                return false;
-            };
-            webrogue_gfx::shadow_blob::handle_segfault(addr)
-        });
-    }
-    #[cfg(target_os = "windows")]
-    unsafe {
-        use wasmtime::windows::StoreExt;
+    #[cfg(feature = "gfx")]
+    {
+        #[cfg(not(target_os = "windows"))]
+        unsafe {
+            use wasmtime::unix::StoreExt;
 
-        store.set_signal_handler(move |exception_info| {
-            let Some(addr) = webrogue_gfx::shadow_blob::get_segfault_addr(exception_info) else {
-                return false;
-            };
-            webrogue_gfx::shadow_blob::handle_segfault(addr)
-        });
+            store.set_signal_handler(move |signum, siginfo, _| {
+                let Some(addr) = webrogue_gfx::shadow_blob::get_segfault_addr(signum, siginfo)
+                else {
+                    return false;
+                };
+                webrogue_gfx::shadow_blob::handle_segfault(addr)
+            });
+        }
+        #[cfg(target_os = "windows")]
+        unsafe {
+            use wasmtime::windows::StoreExt;
+
+            store.set_signal_handler(move |exception_info| {
+                let Some(addr) = webrogue_gfx::shadow_blob::get_segfault_addr(exception_info)
+                else {
+                    return false;
+                };
+                webrogue_gfx::shadow_blob::handle_segfault(addr)
+            });
+        }
     }
 
     #[cfg(feature = "debug")]

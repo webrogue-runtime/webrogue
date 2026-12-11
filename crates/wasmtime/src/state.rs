@@ -1,5 +1,6 @@
 use wasmtime::component::ResourceTable;
 use wasmtime_wasi::{WasiCtx, WasiCtxView, WasiView};
+#[cfg(feature = "gfx")]
 use webrogue_gfx::{GFXCtxView, GFXView};
 use webrogue_vfs::{VFS, VFSCtxView, VFSView};
 
@@ -7,7 +8,8 @@ use crate::wasi_clocks::{WasiClocks, WasiClocksCtxView, WasiClocksView};
 
 pub struct State {
     pub wasi_ctx: WasiCtx,
-    pub gfx: webrogue_gfx::System,
+    #[cfg(feature = "gfx")]
+    pub gfx: Option<webrogue_gfx::System>,
     pub resource_table: ResourceTable,
     pub vfs: VFS,
     pub wasi_clocks: WasiClocks,
@@ -22,10 +24,11 @@ impl WasiView for State {
     }
 }
 
+#[cfg(feature = "gfx")]
 impl GFXView for State {
     fn gfx_ctx(&mut self) -> GFXCtxView<'_> {
         GFXCtxView {
-            ctx: &mut self.gfx,
+            ctx: self.gfx.as_mut().expect("gfx must be Some"),
             table: &mut self.resource_table,
         }
     }

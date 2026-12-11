@@ -36,7 +36,7 @@ impl Drop for WinitSystem {
 impl WinitSystem {
     pub(crate) fn new(
         mailbox: Mailbox,
-        vulkan_requirement: Option<bool>,
+        vulkan_rendering_requirement: Option<bool>,
         window_attributes_fn: Option<
             Arc<dyn Fn(WindowAttributes) -> WindowAttributes + Send + Sync>,
         >,
@@ -46,12 +46,12 @@ impl WinitSystem {
     ) -> anyhow::Result<Self> {
         #[cfg(feature = "vulkan")]
         let virgl_context = {
-            let vulkan_entry = if vulkan_requirement == Some(false) {
+            let vulkan_entry = if vulkan_rendering_requirement == Some(false) {
                 None
             } else {
-                load_vulkan_entry(vulkan_requirement == Some(true))
+                load_vulkan_entry(vulkan_rendering_requirement == Some(true))
             };
-            if vulkan_entry.is_none() && vulkan_requirement == Some(true) {
+            if vulkan_entry.is_none() && vulkan_rendering_requirement == Some(true) {
                 anyhow::bail!(
                     "Vulkan is required by this application, but no compatible Vulkan driver found"
                 )
@@ -70,7 +70,7 @@ impl WinitSystem {
         };
 
         #[cfg(not(feature = "vulkan"))]
-        if vulkan_requirement == Some(true) {
+        if vulkan_rendering_requirement == Some(true) {
             anyhow::bail!("Vulkan support is disabled at compile time")
         }
         let _ = &surface_lifecycle;

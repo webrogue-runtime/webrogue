@@ -10,7 +10,7 @@ use webrogue_object_compiler::{AotSymbol, Target, compile_wrapp_to_object};
 use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive};
 
 use crate::{
-    aot_artifacts::{AotArtifactType, VulkanPresence},
+    aot_artifacts::{AotArtifactType, GraphicsPresence, VulkanPresence},
     utils::TemporaryFile,
 };
 
@@ -82,10 +82,21 @@ pub fn build(
             .parent()
             .ok_or(anyhow::anyhow!("Path error"))?,
     )?;
-    let vulkan = if config.vulkan_requirement().to_bool_option().unwrap_or(true) {
-        VulkanPresence::Enabled
+
+    let graphics = if config.any_rendering_requirement() {
+        GraphicsPresence::Enabled(
+            if config
+                .vulkan_rendering_requirement()
+                .to_bool_option()
+                .unwrap_or(true)
+            {
+                VulkanPresence::Enabled
+            } else {
+                VulkanPresence::Disabled
+            },
+        )
     } else {
-        VulkanPresence::Disabled
+        GraphicsPresence::Disabled
     };
 
     let wasm = step("Processing WASM code".to_owned(), || {
@@ -117,7 +128,7 @@ pub fn build(
     })?;
 
     let common_artifacts_dir = AotArtifactType::WindowsCommon(arch).dir_path()?;
-    let artifacts_dir = AotArtifactType::Windows(arch, vulkan).dir_path()?;
+    let artifacts_dir = AotArtifactType::Windows(arch, graphics).dir_path()?;
     step("Linking native binary".to_owned(), || {
         link_windows_msvc(
             &object_file,

@@ -29,21 +29,8 @@ extern "C" fn webrogue_aot_windows() {
 
         let persistent_path = webrogue_common::aot_persistent_dir_path(None, &config.id);
 
-        webrogue_gfx_winit::SimpleWinitBuilder::with_default_event_loop()?
-            .with_window_icons(webrogue_gfx_winit::WindowIcons {
-                light: vfs.get_window_icon(false),
-                dark: vfs.get_window_icon(true),
-            })
-            .run(
-                move |gfx_system| {
-                    webrogue_wasmtime::block_on_default_executor(
-                        webrogue_wasmtime::Runtime::new(gfx_system, vfs, &persistent_path)
-                            .aot()
-                            .run(),
-                    )
-                },
-                config.vulkan_requirement().to_bool_option(),
-            )??;
+        run(vfs, config, persistent_path)?;
+
         anyhow::Ok(())
     })();
 
@@ -98,21 +85,7 @@ extern "C" fn webrogue_aot_linux() {
 
         let persistent_path = webrogue_common::aot_persistent_dir_path(None, &config.id);
 
-        webrogue_gfx_winit::SimpleWinitBuilder::with_default_event_loop()?
-            .with_window_icons(webrogue_gfx_winit::WindowIcons {
-                light: vfs.get_window_icon(false),
-                dark: vfs.get_window_icon(true),
-            })
-            .run(
-                move |gfx_system| {
-                    webrogue_wasmtime::block_on_default_executor(
-                        webrogue_wasmtime::Runtime::new(gfx_system, vfs, &persistent_path)
-                            .aot()
-                            .run(),
-                    )
-                },
-                config.vulkan_requirement().to_bool_option(),
-            )??;
+        run(vfs, config, persistent_path)?;
 
         Ok(())
     }();
@@ -121,3 +94,44 @@ extern "C" fn webrogue_aot_linux() {
         std::process::exit(1);
     }
 }
+
+#[cfg(any(target_os = "linux", windows))]
+fn run(
+    vfs: webrogue_vfs::VFS,
+    config: webrogue_vfs::config::Config,
+    persistent_path: std::path::PathBuf,
+) -> Result<(), anyhow::Error> {
+    if config.any_rendering_requirement() {
+        #[cfg(feature = "gfx")]
+        webrogue_gfx_winit::SimpleWinitBuilder::with_default_event_loop()?
+            .with_window_icons(webrogue_gfx_winit::WindowIcons {
+                light: vfs.get_window_icon(false),
+                dark: vfs.get_window_icon(true),
+            })
+            .run(
+                move |gfx_system| {
+                    webrogue_wasmtime::block_on_default_executor(
+                        webrogue_wasmtime::Runtime::new(vfs, &persistent_path)
+                            .use_gfx(gfx_system)
+                            .aot()
+                            .run(),
+                    )
+                },
+                config.vulkan_rendering_requirement().to_bool_option(),
+            )??;
+
+        #[cfg(not(feature = "gfx"))]
+        unreachable!("Rendering is requested in config but disabled at compile time")
+    } else {
+        webrogue_wasmtime::block_on_default_executor(
+            webrogue_wasmtime::Runtime::new(vfs, &persistent_path)
+                .aot()
+                .run(),
+        )?;
+    }
+
+    Ok(())
+}
+
+#[cfg(all(not(feature = "gfx"), feature = "vulkan"))]
+compile_error!("\"vulkan\" feature enabled without \"gfx\"");

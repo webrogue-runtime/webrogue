@@ -64,14 +64,34 @@ fn extract_config(vfs: VFS) -> anyhow::Result<vscode::example::types::AnalyzeOut
             android_dark_icon_config,
             1024,
         )?)?,
-        vulkan_requirement: match config.vulkan_requirement() {
-            webrogue_vfs::config::Requirement::Disabled => Requirement::Disabled,
-            webrogue_vfs::config::Requirement::Optional => Requirement::Optional,
-            webrogue_vfs::config::Requirement::Required => Requirement::Required,
-        },
+        vulkan_rendering_requirement: map_soft_rendering_requirement(
+            config.vulkan_rendering_requirement(),
+        ),
+        software_rendering_requirement: map_hard_rendering_requirement(
+            config.software_rendering_requirement(),
+        ),
         android_app_id: config.android_app_id(),
         android_version_code: config.android_version_code()?,
     })
+}
+
+fn map_soft_rendering_requirement(
+    rendering_requirement: webrogue_vfs::config::SoftRequirement,
+) -> Requirement {
+    match rendering_requirement {
+        webrogue_vfs::config::SoftRequirement::Disabled => Requirement::Disabled,
+        webrogue_vfs::config::SoftRequirement::Optional => Requirement::Optional,
+        webrogue_vfs::config::SoftRequirement::Required => Requirement::Required,
+    }
+}
+
+fn map_hard_rendering_requirement(
+    rendering_requirement: webrogue_vfs::config::HardRequirement,
+) -> Requirement {
+    match rendering_requirement {
+        webrogue_vfs::config::HardRequirement::Disabled => Requirement::Disabled,
+        webrogue_vfs::config::HardRequirement::Required => Requirement::Required,
+    }
 }
 
 fn as_data_url(image: &DynamicImage) -> anyhow::Result<String> {

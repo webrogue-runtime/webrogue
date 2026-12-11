@@ -10,15 +10,15 @@ rust-version.workspace = true
 crate-type = ["staticlib"]
 
 [features]
-vulkan = ["webrogue-gfx-winit/vulkan"]
+gfx = ["dep:webrogue-gfx", "dep:webrogue-gfx-winit", "webrogue-wasmtime/gfx"]
+vulkan = ["webrogue-gfx-winit?/vulkan"]
 
 [dependencies]
 webrogue-wasmtime = { workspace = true, features = ["aot"] }
 webrogue-vfs = { workspace = true }
 webrogue-common = { workspace = true, features = ["webrogue-dir"] }
-webrogue-virgl = { workspace = true, optional = true }
-webrogue-gfx = { workspace = true }
-webrogue-gfx-winit = { workspace = true }
+webrogue-gfx = { workspace = true, optional = true }
+webrogue-gfx-winit = { workspace = true, optional = true }
 anyhow = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]

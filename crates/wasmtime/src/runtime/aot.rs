@@ -19,6 +19,7 @@ impl AotRuntime {
 
         config.with_custom_code_memory(Some(Arc::new(StaticCodeMemory {})));
 
+        #[cfg(feature = "gfx")]
         webrogue_gfx::shadow_blob::external_signal_handler_installed();
         let engine = wasmtime::Engine::new(&config)?;
         let component = embedded_aot_component(&engine)?;

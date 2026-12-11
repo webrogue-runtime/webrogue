@@ -23,6 +23,20 @@ impl VulkanPresence {
     }
 }
 
+pub enum GraphicsPresence {
+    Disabled,
+    Enabled(VulkanPresence),
+}
+
+impl GraphicsPresence {
+    fn artifact_str(&self) -> String {
+        match self {
+            GraphicsPresence::Disabled => "nogfx".to_string(),
+            GraphicsPresence::Enabled(vulkan) => format!("gfx-{}", vulkan.artifact_str()),
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 pub struct LinuxArchLibC {
     pub arch: LinuxArch,
@@ -37,9 +51,9 @@ impl LinuxArchLibC {
 
 pub enum AotArtifactType {
     LinuxCommon(LinuxArchLibC),
-    Linux(LinuxArchLibC, VulkanPresence),
+    Linux(LinuxArchLibC, GraphicsPresence),
     WindowsCommon(WindowsArch),
-    Windows(WindowsArch, VulkanPresence),
+    Windows(WindowsArch, GraphicsPresence),
     AndroidGradle,
     Android(AndroidArch, VulkanPresence),
     Xcode,

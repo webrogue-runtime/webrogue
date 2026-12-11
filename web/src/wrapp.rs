@@ -22,6 +22,7 @@ impl Archive {
         self.vfs.read_as_vec(path).ok()
     }
 
+    #[allow(dead_code)]
     pub fn main_wasm(&self) -> Option<Vec<u8>> {
         self.read_file(MAIN_WASM_VFS_PATH)
     }

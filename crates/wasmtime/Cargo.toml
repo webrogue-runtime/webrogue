@@ -12,9 +12,10 @@ aot = ["dep:webrogue-aot-data"]
 cache = ["wasmtime/cache"] # TODO "wasmtime/incremental-cache"
 debug = ["jit", "wasmtime/debug", "dep:webrogue-debugger"] # , "wasmtime/debug-builtins"
 pulley = ["wasmtime/pulley"]
+gfx = ["dep:webrogue-gfx"]
 
 [dependencies]
-webrogue-gfx = { workspace = true, features = ["wasmtime"] }
+webrogue-gfx = { workspace = true, features = ["wasmtime"], optional = true }
 anyhow = { workspace = true }
 webrogue-wrapp = { workspace = true }
 wasmtime = { workspace = true, default-features = false, features = ["runtime", "anyhow"] }

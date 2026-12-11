@@ -47,13 +47,14 @@ fn android_main(app: android_activity::AndroidApp) {
         let result = gfx_builder.run(
             move |gfx_system| {
                 webrogue_wasmtime::block_on_default_executor(
-                    webrogue_wasmtime::Runtime::new(gfx_system, vfs, &data_dir)
+                    webrogue_wasmtime::Runtime::new(vfs, &data_dir)
+                        .use_gfx(gfx_system)
                         .aot()
                         .run(),
                 )
                 .unwrap();
             },
-            config.vulkan_requirement().to_bool_option(),
+            config.vulkan_rendering_requirement().to_bool_option(),
         );
         match result {
             Ok(_) => {}

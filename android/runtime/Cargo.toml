@@ -43,4 +43,4 @@ android_logger = { workspace = true }
 ndk-sys = { workspace = true }
 ndk = { workspace = true }
 webrogue-gfx-winit = { workspace = true }
-webrogue-wasmtime = { workspace = true }
+webrogue-wasmtime = { workspace = true, features = ["gfx"] }

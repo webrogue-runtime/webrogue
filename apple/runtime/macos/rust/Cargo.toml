@@ -16,7 +16,7 @@ crate-type = ["staticlib"]
 
 [dependencies]
 anyhow = { workspace = true }
-webrogue-wasmtime = { workspace = true }
+webrogue-wasmtime = { workspace = true, features = ["gfx"] }
 webrogue-gfx-winit = { workspace = true }
 webrogue-gfx = { workspace = true }
 webrogue-vfs = { workspace = true }

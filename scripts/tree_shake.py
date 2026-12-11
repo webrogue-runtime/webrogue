@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Second-stage tree-shaking for AOT archives.
 
-The Windows first stage in ``windows/msvc/build_template.py`` links
+The Windows first stage in ``scripts/build_windows_template.py`` links
 representative executables with ``lld-link /verbose`` and removes every archive
 member the linker does not mention.  That keeps too much on some targets
 (notably AArch64): the verbose output only contains member basenames, so two
@@ -44,7 +44,7 @@ unsplit archive.
 ``jobs`` is the logical CPU count plus two, as Ninja does, or 6 when the count
 cannot be determined.
 
-The module is importable.  ``windows/msvc/build_template.py`` does::
+The module is importable.  ``scripts/build_windows_template.py`` does::
 
     import tree_shake
 
