@@ -1,8 +1,6 @@
-mod link;
-
 use std::{
-    fs::File,
     io::{Seek, Write},
+    path::Path,
 };
 
 use schemars::JsonSchema;
@@ -11,7 +9,10 @@ use webrogue_cli_goodies::step;
 use webrogue_object_compiler::{AotSymbol, Target, compile_wrapp_to_object};
 use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive};
 
-use crate::aot_artifacts::{AotArtifactType, GraphicsPresence, LinuxArchLibC, VulkanPresence};
+use crate::{
+    aot_artifacts::{AotArtifactType, GraphicsPresence, LinuxArchLibC, VulkanPresence},
+    link::{link_linux_glibc, link_linux_musl},
+};
 
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
 pub enum LibC {
@@ -74,19 +75,14 @@ impl clap::ValueEnum for LinuxArch {
 }
 
 pub fn build_linux(
-    wrapp_file_path: &std::path::PathBuf,
-    output_file_path: &std::path::PathBuf,
+    wrapp_file_path: &Path,
+    output_file_path: &Path,
     libc: LibC,
     arch: LinuxArch,
-    cache: Option<&std::path::PathBuf>,
+    cache: Option<&Path>,
 ) -> anyhow::Result<()> {
     let vfs = VFS::build_from_path(wrapp_file_path)?;
 
-    let object_file = crate::utils::TemporaryFile::new(
-        output_file_path
-            .parent()
-            .ok_or(anyhow::anyhow!("Path error"))?,
-    )?;
     let config = vfs.config();
 
     let graphics = if config.any_rendering_requirement() {
@@ -114,10 +110,9 @@ pub fn build_linux(
     let artifacts_dir = AotArtifactType::Linux(arch_libc, graphics).dir_path()?;
     match libc {
         LibC::GLibC => {
-            step("Compiling AOT object".to_owned(), || {
+            let object_file = step("Compiling AOT object".to_owned(), || {
                 compile_wrapp_to_object(
                     &wasm,
-                    File::create(object_file.path())?,
                     match &arch {
                         LinuxArch::X86_64 => Target::X86_64LinuxGNU,
                         LinuxArch::AArch64 => Target::Aarch64LinuxGNU,
@@ -129,20 +124,19 @@ pub fn build_linux(
                 )
             })?;
             step("Linking native binary".to_owned(), || {
-                link::link_glibc(
-                    &object_file,
+                link_linux_glibc(
+                    object_file,
                     output_file_path,
                     arch,
-                    artifacts_dir,
-                    common_artifacts_dir,
+                    &artifacts_dir,
+                    &common_artifacts_dir,
                 )
             })?;
         }
         LibC::Musl => {
-            step("Compiling AOT object".to_owned(), || {
+            let object_file = step("Compiling AOT object".to_owned(), || {
                 compile_wrapp_to_object(
                     &wasm,
-                    std::fs::File::create(object_file.path())?,
                     match &arch {
                         LinuxArch::X86_64 => Target::X86_64LinuxMUSL,
                         LinuxArch::AArch64 => Target::Aarch64LinuxMUSL,
@@ -154,18 +148,16 @@ pub fn build_linux(
                 )
             })?;
             step("Linking native binary".to_owned(), || {
-                link::link_musl(
-                    &object_file,
+                link_linux_musl(
+                    object_file,
                     output_file_path,
                     arch,
-                    artifacts_dir,
-                    common_artifacts_dir,
+                    &artifacts_dir,
+                    &common_artifacts_dir,
                 )
             })?;
         }
     }
-
-    drop(object_file);
 
     step("Embedding stripped WRAPP file".to_owned(), || {
         let mut output_file: std::fs::File = std::fs::OpenOptions::new()

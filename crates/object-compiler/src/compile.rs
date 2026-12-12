@@ -1,4 +1,4 @@
-use std::io::Write;
+use std::path::Path;
 
 use wasmtime::Cache;
 
@@ -19,13 +19,12 @@ impl AotSymbol {
 
 pub fn compile_wrapp_to_object(
     wasm: &[u8],
-    output: impl Write,
     target: crate::Target,
-    cache: Option<&std::path::PathBuf>,
+    cache: Option<&Path>,
     export_dynamic: bool,
     symbol: AotSymbol,
     gfx_allowed: bool,
-) -> anyhow::Result<()> {
+) -> anyhow::Result<Vec<u8>> {
     webrogue_wasm_processing::validate(wasm, gfx_allowed)?;
     let mut config = webrogue_wasmtime_common::aot_config();
     config.target(target.name())?;
@@ -72,9 +71,5 @@ pub fn compile_wrapp_to_object(
         cwasm_info.max_alignment,
     );
 
-    let mut writer = std::io::BufWriter::new(output);
-    writer.write_all(&obj.write()?)?;
-    std::io::Write::flush(&mut writer)?;
-
-    Ok(())
+    Ok(obj.write()?)
 }

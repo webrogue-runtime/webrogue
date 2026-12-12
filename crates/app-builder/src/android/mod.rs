@@ -1,3 +1,5 @@
+use std::path::{Path, PathBuf};
+
 use schemars::JsonSchema;
 use serde::Deserialize;
 use webrogue_object_compiler::Target;
@@ -6,7 +8,6 @@ use crate::utils::lock_build_dir;
 
 mod apk;
 mod gradle;
-pub(crate) mod link;
 
 #[derive(
     Clone,
@@ -61,7 +62,7 @@ impl AndroidArch {
 pub enum Signing {
     Debug,
     Release {
-        keystore_path: std::path::PathBuf,
+        keystore_path: PathBuf,
         store_password: String,
         key_password: String,
         key_alias: String,
@@ -70,17 +71,17 @@ pub enum Signing {
 
 #[allow(clippy::too_many_arguments)]
 pub fn build(
-    wrapp_path: &std::path::PathBuf,
-    gradle_project_dir: &Option<std::path::PathBuf>,
+    wrapp_path: &Path,
+    gradle_project_dir: Option<&Path>,
     archs: &[AndroidArch],
-    sdk: &Option<std::path::PathBuf>,
-    java_home: &Option<std::path::PathBuf>,
-    keystore_path: &Option<std::path::PathBuf>,
-    store_password: &Option<String>,
-    key_password: &Option<String>,
-    key_alias: &Option<String>,
-    output: &std::path::PathBuf,
-    cache: Option<&std::path::PathBuf>,
+    sdk: Option<&Path>,
+    java_home: Option<&Path>,
+    keystore_path: Option<&Path>,
+    store_password: Option<String>,
+    key_password: Option<String>,
+    key_alias: Option<String>,
+    output: &Path,
+    cache: Option<&Path>,
     no_gradle: bool,
 ) -> anyhow::Result<()> {
     let signing = if keystore_path.is_some()
@@ -88,7 +89,7 @@ pub fn build(
         || key_password.is_some()
         || key_alias.is_some()
     {
-        let keystore_path = keystore_path.clone().ok_or(anyhow::anyhow!("Missing signing keystore.\nSpecify --keystore-path to sign for release.\nRemove --store-password & --key-password & --key-alias to use debug signing."))?;
+        let keystore_path = keystore_path.ok_or(anyhow::anyhow!("Missing signing keystore.\nSpecify --keystore-path to sign for release.\nRemove --store-password & --key-password & --key-alias to use debug signing."))?.to_path_buf();
         let store_password = store_password.clone().ok_or(anyhow::anyhow!("Missing signing store password.\nSpecify --store-password to sign for release.\nRemove --keystore-path & --key-password & --key-alias to use debug signing."))?;
         let key_password = key_password.clone().ok_or(anyhow::anyhow!("Missing signing key password.\nSpecify --key-password to sign for release.\nRemove --keystore-path & --store-password & --key-alias to use debug signing."))?;
         let key_alias = key_alias.clone().ok_or(anyhow::anyhow!("Missing signing key alias.\nSpecify --key-alias to sign for release.\nRemove --keystore-path & --store-password & --key-password to use debug signing."))?;
@@ -140,7 +141,7 @@ pub fn build(
         anyhow::bail!(not_found_error)
     };
 
-    let (lock, gradle_build_dir) = lock_build_dir(gradle_project_dir.as_deref(), "android_gradle")?;
+    let (lock, gradle_build_dir) = lock_build_dir(gradle_project_dir, "android_gradle")?;
 
     gradle::build(
         sdk_env,

@@ -1,8 +1,10 @@
+use std::path::Path;
+
 use webrogue_cli_goodies::step;
 use webrogue_vfs::VFS;
 
 pub fn build(
-    build_dir: &std::path::Path,
+    build_dir: &Path,
     vfs: &VFS,
     old_stamp: Option<&webrogue_icons::IconsData>,
 ) -> anyhow::Result<webrogue_icons::IconsData> {

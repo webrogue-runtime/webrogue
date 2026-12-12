@@ -1,4 +1,8 @@
-use std::{collections::BTreeMap, fs::File, io::Write, path::absolute};
+use std::{
+    collections::BTreeMap,
+    io::Write,
+    path::{Path, absolute},
+};
 use webrogue_cli_goodies::step;
 use webrogue_object_compiler::{AotSymbol, compile_wrapp_to_object};
 use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, config::Config};
@@ -6,6 +10,7 @@ use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, conf
 use crate::{
     android::Signing,
     aot_artifacts::{AotArtifactType, VulkanPresence},
+    link::link_android,
     utils::copy_dir_recursive,
 };
 
@@ -14,14 +19,14 @@ mod types;
 
 #[allow(clippy::too_many_arguments)]
 pub fn build(
-    sdk_env: Option<&std::path::PathBuf>,
-    java_home_env: Option<&std::path::PathBuf>,
-    container_path: &std::path::PathBuf,
-    build_dir: &std::path::PathBuf,
+    sdk_env: Option<&Path>,
+    java_home_env: Option<&Path>,
+    container_path: &Path,
+    build_dir: &Path,
     archs: &[crate::android::AndroidArch],
     signing: Signing,
-    output: &std::path::PathBuf,
-    cache: Option<&std::path::PathBuf>,
+    output: &Path,
+    cache: Option<&Path>,
 ) -> anyhow::Result<()> {
     let vfs = VFS::build_from_path(container_path)?;
     let config = vfs.config().clone();
@@ -110,8 +115,6 @@ pub fn build(
     })?;
 
     for (arch, artifacts_dir) in &archs_and_artifacts_dirs {
-        let object_file = crate::utils::TemporaryFile::new(build_dir)?;
-
         let jni_libs_abi_dir = jni_libs_dir.join(arch.abi());
 
         std::fs::create_dir_all(&jni_libs_abi_dir)?;
@@ -126,12 +129,11 @@ pub fn build(
             },
         )?;
 
-        step(format!("Compiling AOT object for {}", arch.abi()), || {
+        let object_file = step(format!("Compiling AOT object for {}", arch.abi()), || {
             compile_wrapp_to_object(
                 &wasm,
-                File::create(object_file.path())?,
                 arch.target(),
-                cache,
+                cache.map(AsRef::as_ref),
                 true,
                 AotSymbol::Guest,
                 gfx_allowed,
@@ -139,11 +141,9 @@ pub fn build(
         })?;
 
         step(format!("Linking native library for {}", arch.abi()), || {
-            crate::android::link::link(
-                &object_file,
-                *arch,
-                &jni_libs_abi_dir.join("libwebrogue_aot.so"),
-            )
+            let aot_file = link_android(object_file, *arch)?;
+            std::fs::write(jni_libs_abi_dir.join("libwebrogue_aot.so"), aot_file)?;
+            anyhow::Ok(())
         })?;
     }
 
@@ -162,11 +162,11 @@ pub fn build(
 }
 
 fn gradle_build(
-    sdk_env: Option<&std::path::PathBuf>,
-    java_home_env: Option<&std::path::PathBuf>,
-    build_dir: &std::path::PathBuf,
+    sdk_env: Option<&Path>,
+    java_home_env: Option<&Path>,
+    build_dir: &Path,
     signing: Signing,
-    output: &std::path::PathBuf,
+    output: &Path,
     config: Config,
 ) -> anyhow::Result<()> {
     #[cfg(target_os = "windows")]

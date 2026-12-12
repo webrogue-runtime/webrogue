@@ -1,10 +1,10 @@
 use webrogue_cli_goodies::step;
 
 use super::types::{Configuration, Destination};
-use std::io::BufRead as _;
+use std::{io::BufRead as _, path::Path};
 
 pub fn build(
-    build_dir: &std::path::Path,
+    build_dir: &Path,
     configuration: Configuration,
     destination: Destination,
 ) -> anyhow::Result<()> {

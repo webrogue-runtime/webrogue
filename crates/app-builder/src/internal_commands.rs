@@ -19,21 +19,17 @@ impl InternalCommands {
                 target,
             } => {
                 let target = webrogue_object_compiler::Target::from_name(target)?;
-                let object_file = crate::utils::TemporaryFile::new(
-                    out_path.parent().ok_or(anyhow::anyhow!("Path error"))?,
-                )?;
                 let wasm = crate::utils::process_wasm(wrapp_path)?;
-                webrogue_object_compiler::compile_wrapp_to_object(
+                let object_file = webrogue_object_compiler::compile_wrapp_to_object(
                     &wasm,
-                    std::fs::File::create(object_file.path())?,
                     target,
                     None,
                     true,
                     webrogue_object_compiler::AotSymbol::Guest,
                     true,
                 )?;
-                crate::android::link::link(
-                    &object_file,
+                let aot_file = crate::link::link_android(
+                    object_file,
                     match target {
                         webrogue_object_compiler::Target::ARM64LinuxAndroid => {
                             crate::android::AndroidArch::AArch64
@@ -43,8 +39,8 @@ impl InternalCommands {
                         }
                         _ => anyhow::bail!("Unsupported target for Android: {}", target),
                     },
-                    out_path,
                 )?;
+                std::fs::write(out_path, aot_file)?;
             }
         }
         Ok(())
