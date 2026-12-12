@@ -1,5 +1,4 @@
 use std::env;
-use std::fs::File;
 use std::path::PathBuf;
 use std::str::FromStr as _;
 use webrogue_object_compiler::{AotSymbol, Target};
@@ -39,9 +38,8 @@ fn main() {
     println!("cargo::rerun-if-changed={}", wasm_path.display());
     let wasm = std::fs::read(&wasm_path).unwrap();
 
-    webrogue_object_compiler::compile_wrapp_to_object(
+    let object_file = webrogue_object_compiler::compile_wrapp_to_object(
         &wasm,
-        File::create(&object_path).unwrap(),
         match (
             target_os.as_str(),
             target_arch.as_str(),
@@ -68,6 +66,7 @@ fn main() {
         false,
     )
     .unwrap();
+    std::fs::write(&object_path, object_file).unwrap();
 
     cc::Build::new().object(object_path).compile("wrlldaot");
 }

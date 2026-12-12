@@ -1,6 +1,6 @@
 use std::{
     io::{Seek as _, Write as _},
-    path::PathBuf,
+    path::Path,
 };
 
 use schemars::JsonSchema;
@@ -11,7 +11,7 @@ use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive};
 
 use crate::{
     aot_artifacts::{AotArtifactType, GraphicsPresence, VulkanPresence},
-    utils::TemporaryFile,
+    link::link_windows_msvc,
 };
 
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
@@ -66,23 +66,17 @@ impl clap::ValueEnum for WindowsArch {
 // }
 
 pub fn build(
-    wrapp_file_path: &std::path::PathBuf,
-    output_file_path: &std::path::PathBuf,
+    wrapp_file_path: &Path,
+    output_file_path: &Path,
     arch: WindowsArch,
     is_console: bool,
-    cache: Option<&std::path::PathBuf>,
+    cache: Option<&Path>,
     // vulkan_fallback: Option<crate::windows::VulkanFallback>,
 ) -> anyhow::Result<()> {
     let vfs = VFS::build_from_path(wrapp_file_path)?;
 
     let config = vfs.config();
     let icons_config = webrogue_icons::IconsData::from_vfs(&vfs)?;
-    let object_file = crate::utils::TemporaryFile::new(
-        output_file_path
-            .parent()
-            .ok_or(anyhow::anyhow!("Path error"))?,
-    )?;
-
     let graphics = if config.any_rendering_requirement() {
         GraphicsPresence::Enabled(
             if config
@@ -102,10 +96,9 @@ pub fn build(
     let wasm = step("Processing WASM code".to_owned(), || {
         crate::utils::process_wasm(wrapp_file_path)
     })?;
-    step("Compiling AOT object".to_owned(), || {
+    let object_file = step("Compiling AOT object".to_owned(), || {
         compile_wrapp_to_object(
             &wasm,
-            std::fs::File::create(object_file.path())?,
             match arch {
                 WindowsArch::X86_64 => Target::x86_64WindowsMSVC,
                 WindowsArch::AArch64 => Target::Aarch64WindowsMSVC,
@@ -117,31 +110,25 @@ pub fn build(
         )
     })?;
 
-    let build_dir = output_file_path
-        .parent()
-        .ok_or_else(|| anyhow::anyhow!("Path error"))?
-        .to_path_buf();
-
-    let res_tmp = step("Generating icon".to_owned(), || {
-        let res_tmp = TemporaryFile::new(&build_dir)?;
-        webrogue_icons::windows::generate_res(icons_config.clone(), &mut res_tmp.create_file()?)?;
-        anyhow::Ok(res_tmp)
+    let res = step("Generating icon".to_owned(), || {
+        let mut res = Vec::new();
+        webrogue_icons::windows::generate_res(icons_config.clone(), &mut res)?;
+        anyhow::Ok(res)
     })?;
 
     let common_artifacts_dir = AotArtifactType::WindowsCommon(arch).dir_path()?;
     let artifacts_dir = AotArtifactType::Windows(arch, graphics).dir_path()?;
     step("Linking native binary".to_owned(), || {
         link_windows_msvc(
-            &object_file,
+            object_file,
             output_file_path,
             arch,
-            res_tmp.path(),
+            res,
             is_console,
-            artifacts_dir,
-            common_artifacts_dir,
+            &artifacts_dir,
+            &common_artifacts_dir,
         )
     })?;
-    drop(object_file);
 
     step("Embedding stripped WRAPP file".to_owned(), || {
         let mut output_file: std::fs::File = std::fs::OpenOptions::new()
@@ -193,39 +180,4 @@ pub fn build(
         anyhow::Ok(())
     })?;
     anyhow::Ok(())
-}
-
-// The parameters mirror the inputs of a single lld-link invocation.
-#[allow(clippy::too_many_arguments)]
-fn link_windows_msvc(
-    object_file_path: &crate::utils::TemporaryFile,
-    output_file_path: &std::path::Path,
-    arch: WindowsArch,
-    res_tmp: &std::path::Path,
-    is_console: bool,
-    artifacts_dir: PathBuf,
-    common_artifacts_dir: PathBuf,
-) -> anyhow::Result<()> {
-    let output = webrogue_lld::LLD::new("lld-link")
-        .arg(format!("-out:{}", webrogue_lld::OUTPUT_FILE_ARG))
-        .arg("-nologo")
-        .arg("/Brepro")
-        .arg(format!(
-            "-machine:{}",
-            match arch {
-                WindowsArch::X86_64 => "x64",
-                WindowsArch::AArch64 => "arm64",
-            }
-        ))
-        .input_file(object_file_path.path())?
-        .input_file(res_tmp)?
-        .input_file(common_artifacts_dir.join(if is_console { "console.obj" } else { "gui.obj" }))?
-        .input_file(artifacts_dir.join("webrogue_aot_lib.lib"))?
-        .arg("/nodefaultlib")
-        .arg("/lldignoreenv")
-        .run()?;
-
-    std::fs::write(output_file_path, &output)?;
-
-    Ok(())
 }

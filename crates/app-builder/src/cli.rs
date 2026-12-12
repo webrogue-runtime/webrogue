@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use clap::Subcommand;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -127,7 +129,7 @@ impl Commands {
                     out_path,
                     libc.unwrap_or(crate::linux::LibC::GLibC),
                     arch.unwrap_or(crate::linux::LinuxArch::X86_64),
-                    cache,
+                    cache.map(AsRef::as_ref),
                 )?;
             }
             Commands::Android {
@@ -144,16 +146,16 @@ impl Commands {
                 experimental_no_gradle,
             } => crate::android::build(
                 wrapp_path,
-                gradle_project_dir,
+                gradle_project_dir.as_deref(),
                 arch,
-                sdk,
-                java_home,
-                keystore_path,
-                store_password,
-                key_password,
-                key_alias,
+                sdk.as_deref(),
+                java_home.as_deref(),
+                keystore_path.as_deref(),
+                store_password.clone(),
+                key_password.clone(),
+                key_alias.clone(),
                 output,
-                cache,
+                cache.map(PathBuf::as_path),
                 *experimental_no_gradle,
             )?,
             Commands::Windows {
@@ -169,7 +171,7 @@ impl Commands {
                     .as_ref()
                     .unwrap_or(&crate::windows::WindowsArch::X86_64),
                 *console,
-                cache,
+                cache.map(AsRef::as_ref),
                 // vulkan_fallback.clone(),
             )?,
             Commands::Xcode {
@@ -178,9 +180,9 @@ impl Commands {
                 commands,
             } => crate::xcode::run(
                 crate::xcode::XcodeArgs {
-                    wrapp_path,
-                    build_dir,
-                    cache,
+                    wrapp_path: wrapp_path.clone(),
+                    build_dir: build_dir.clone(),
+                    cache: cache.cloned(),
                 },
                 commands,
             )?,

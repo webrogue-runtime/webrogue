@@ -1,7 +1,7 @@
 use clap::Subcommand;
 use schemars::JsonSchema;
 use serde::Deserialize;
-use std::{fs::File, io::Write as _};
+use std::{fs::File, io::Write as _, path::PathBuf};
 use webrogue_cli_goodies::step;
 use webrogue_vfs::{
     ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, config::SoftRequirement,
@@ -33,22 +33,22 @@ pub enum XcodeCommands {
     Project {},
 }
 
-pub struct XcodeArgs<'a> {
-    pub wrapp_path: &'a std::path::PathBuf,
-    pub build_dir: &'a std::path::PathBuf,
-    pub cache: Option<&'a std::path::PathBuf>,
+pub struct XcodeArgs {
+    pub wrapp_path: PathBuf,
+    pub build_dir: PathBuf,
+    pub cache: Option<PathBuf>,
 }
 
 const NO_VULKAN_ON_SIM_ERROR: &str = "Vulkan is currently unsupported on iOS Simulator";
 
 pub fn run(args: XcodeArgs, command: &XcodeCommands) -> anyhow::Result<()> {
-    let vfs = VFS::build_from_path(args.wrapp_path)?;
+    let vfs = VFS::build_from_path(&args.wrapp_path)?;
     let wrapp_config = vfs.config().clone();
 
     let artifacts_dir = AotArtifactType::Xcode.dir_path()?;
     let template_id = std::fs::read(artifacts_dir.join("template_id"))?;
 
-    let mut old_stamp = read_stamp(args.build_dir).ok();
+    let mut old_stamp = read_stamp(&args.build_dir).ok();
     let old_config = old_stamp.as_ref().map(|stamp| &stamp.config);
 
     let is_simulator_supported =
@@ -63,9 +63,9 @@ pub fn run(args: XcodeArgs, command: &XcodeCommands) -> anyhow::Result<()> {
         step("(Re)generating Xcode project".to_owned(), || {
             if args.build_dir.exists() {
                 anyhow::ensure!(args.build_dir.is_dir(), "build_dir can't be a file");
-                std::fs::remove_dir_all(args.build_dir)?; // TODO we need to somehow ensure user doesn't removes something important
+                std::fs::remove_dir_all(&args.build_dir)?; // TODO we need to somehow ensure user doesn't removes something important
             }
-            copy_dir_recursive(artifacts_dir.join("template"), args.build_dir)?;
+            copy_dir_recursive(artifacts_dir.join("template"), &args.build_dir)?;
 
             for platform in ["macos", "iphoneos", "iphonesimulator"] {
                 let is_vulkan_needed = wrapp_config
@@ -116,7 +116,7 @@ WEBROGUE_APPLICATION_VERSION = {}
     }
 
     let icons_stamp = icons::build(
-        args.build_dir,
+        &args.build_dir,
         &vfs,
         old_stamp.as_ref().map(|stamp| &stamp.icons),
     )?;
@@ -137,19 +137,19 @@ WEBROGUE_APPLICATION_VERSION = {}
     })?;
 
     let wasm = step("Processing WASM code".to_owned(), || {
-        crate::utils::process_wasm(args.wrapp_path)
+        crate::utils::process_wasm(&args.wrapp_path)
     })?;
     match command {
         XcodeCommands::Macos { config } => {
             object::compile(
                 types::Destination::MacOS,
                 &wasm,
-                args.build_dir,
-                args.cache,
+                &args.build_dir,
+                args.cache.as_ref().map(PathBuf::as_path),
                 gfx_allowed,
             )?;
             build::build(
-                args.build_dir,
+                &args.build_dir,
                 config.unwrap_or(types::Configuration::Debug),
                 types::Destination::MacOS,
             )?;
@@ -163,9 +163,15 @@ WEBROGUE_APPLICATION_VERSION = {}
             } else {
                 types::Destination::Ios
             };
-            object::compile(destination, &wasm, args.build_dir, args.cache, gfx_allowed)?;
+            object::compile(
+                destination,
+                &wasm,
+                &args.build_dir,
+                args.cache.as_ref().map(PathBuf::as_path),
+                gfx_allowed,
+            )?;
             build::build(
-                args.build_dir,
+                &args.build_dir,
                 config.unwrap_or(types::Configuration::ReleaseLocal),
                 destination,
             )?;
@@ -174,23 +180,23 @@ WEBROGUE_APPLICATION_VERSION = {}
             object::compile(
                 types::Destination::MacOS,
                 &wasm,
-                args.build_dir,
-                args.cache,
+                &args.build_dir,
+                args.cache.as_ref().map(PathBuf::as_path),
                 gfx_allowed,
             )?;
             object::compile(
                 types::Destination::Ios,
                 &wasm,
-                args.build_dir,
-                args.cache,
+                &args.build_dir,
+                args.cache.as_ref().map(PathBuf::as_path),
                 gfx_allowed,
             )?;
             if is_simulator_supported {
                 object::compile(
                     types::Destination::IOSSim,
                     &wasm,
-                    args.build_dir,
-                    args.cache,
+                    &args.build_dir,
+                    args.cache.as_ref().map(PathBuf::as_path),
                     gfx_allowed,
                 )?;
             } else {
@@ -210,7 +216,7 @@ WEBROGUE_APPLICATION_VERSION = {}
         config: wrapp_config,
     };
     if old_stamp.as_ref() != Some(&new_stamp) {
-        write_stamp(new_stamp, args.build_dir)?;
+        write_stamp(new_stamp, &args.build_dir)?;
     }
 
     Ok(())

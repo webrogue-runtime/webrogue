@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::Path;
 
 use anyhow::Context as _;
 use webrogue_android_apk::{ApkConfig, ApkContents, Library, ResFile, SigningKey};
@@ -9,15 +9,15 @@ use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS};
 use crate::{
     android::{AndroidArch, Signing},
     aot_artifacts::{AotArtifactType, VulkanPresence},
-    utils::TemporaryFile,
+    link::link_android,
 };
 
 pub fn build(
-    wrapp_path: &PathBuf,
+    wrapp_path: &Path,
     archs: &[AndroidArch],
     signing: &Signing,
-    output: &PathBuf,
-    cache: Option<&PathBuf>,
+    output: &Path,
+    cache: Option<&Path>,
 ) -> anyhow::Result<()> {
     anyhow::ensure!(
         !archs.is_empty(),
@@ -44,8 +44,6 @@ pub fn build(
         package.push_str(".dev");
     }
     let version_code = config.android_version_code()?;
-
-    let temp_dir = std::env::temp_dir();
 
     let mut swrapp = tempfile::tempfile().context("failed to create a temporary WRAPP file")?;
     step("Generating stripped WRAPP file".to_owned(), || {
@@ -85,29 +83,25 @@ pub fn build(
     for arch in archs {
         let artifacts_dir = AotArtifactType::Android(*arch, vulkan).dir_path()?;
 
-        let object_file = TemporaryFile::new(&temp_dir)?;
-        let aot_file = TemporaryFile::new(&temp_dir)?;
-
-        step(format!("Compiling AOT object for {}", arch.abi()), || {
+        let object_file = step(format!("Compiling AOT object for {}", arch.abi()), || {
             compile_wrapp_to_object(
                 &wasm,
-                std::fs::File::create(object_file.path())?,
                 arch.target(),
-                cache,
+                cache.map(AsRef::as_ref),
                 true,
                 AotSymbol::Guest,
                 gfx_allowed,
             )
         })?;
 
-        step(format!("Linking native library for {}", arch.abi()), || {
-            crate::android::link::link(&object_file, *arch, aot_file.path())
+        let aot_file = step(format!("Linking native library for {}", arch.abi()), || {
+            link_android(object_file, *arch)
         })?;
 
         libraries.push(Library {
             abi: arch.abi().to_owned(),
             runtime: std::fs::read(artifacts_dir.join("libwebrogue.so"))?,
-            aot: std::fs::read(aot_file.path())?,
+            aot: aot_file,
         });
     }
 

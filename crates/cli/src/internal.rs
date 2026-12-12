@@ -54,15 +54,16 @@ impl InternalCommand {
             } => {
                 let vfs = webrogue_vfs::VFS::build_from_path(wrapp_path)?;
                 let wasm = webrogue_object_compiler::extract_composed_wasm(&vfs)?;
-                webrogue_object_compiler::compile_wrapp_to_object(
+                let object_file = webrogue_object_compiler::compile_wrapp_to_object(
                     &wasm,
-                    std::fs::File::create(out_path)?,
                     webrogue_object_compiler::Target::from_name(target)?,
                     None,
                     false,
                     webrogue_object_compiler::AotSymbol::Guest,
                     true,
-                )
+                )?;
+                std::fs::write(out_path, object_file)?;
+                Ok(())
             }
             #[cfg(feature = "internal-schema-dump")]
             InternalCommand::SchemaDump { command } => command.run(),

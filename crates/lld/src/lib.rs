@@ -23,7 +23,7 @@ impl WasiView for State {
     }
 }
 
-pub fn run_lld(args: Vec<String>, input_files: Vec<(PathBuf, String)>) -> anyhow::Result<Vec<u8>> {
+fn run_lld(args: Vec<String>, input_files: Vec<(InputFile, String)>) -> anyhow::Result<Vec<u8>> {
     let mut config = webrogue_wasmtime_common::aot_config();
 
     config.with_custom_code_memory(Some(Arc::new(webrogue_aot_data::StaticCodeMemory {})));
@@ -40,8 +40,16 @@ pub fn run_lld(args: Vec<String>, input_files: Vec<(PathBuf, String)>) -> anyhow
     wasi_ctx_builder.inherit_stdout().inherit_stderr();
 
     let in_dir = tempfile::tempdir()?;
-    for (path, name) in input_files {
-        std::fs::copy(path, in_dir.path().join(name))?;
+    for (file, name) in input_files {
+        let mapped_path = in_dir.path().join(name);
+        match file {
+            InputFile::Path(path) => {
+                std::fs::copy(path, mapped_path)?;
+            }
+            InputFile::Vec(content) => {
+                std::fs::write(mapped_path, content)?;
+            }
+        };
     }
     wasi_ctx_builder.preopened_dir(in_dir.path(), "/input", wasmtime_wasi::FsPerms::ReadOnly)?;
 
@@ -94,9 +102,14 @@ pub fn run_lld(args: Vec<String>, input_files: Vec<(PathBuf, String)>) -> anyhow
     anyhow::Ok(output_file_content)
 }
 
+enum InputFile {
+    Path(PathBuf),
+    Vec(Vec<u8>),
+}
+
 pub struct LLD {
     args: Vec<String>,
-    input_files: Vec<(PathBuf, String)>,
+    input_files: Vec<(InputFile, String)>,
 }
 
 impl LLD {
@@ -121,8 +134,16 @@ impl LLD {
             .ok_or_else(|| anyhow::anyhow!("Path error: {}", path.display()))?
             .to_string();
         self = self.arg(format!("/input/{filename}"));
-        self.input_files.push((path.to_path_buf(), filename));
+        self.input_files
+            .push((InputFile::Path(path.to_path_buf()), filename));
         Ok(self)
+    }
+
+    pub fn input_file_vec(mut self, content: Vec<u8>) -> Self {
+        let filename = format!("input_vec_{}", self.input_files.len());
+        self = self.arg(format!("/input/{filename}"));
+        self.input_files.push((InputFile::Vec(content), filename));
+        self
     }
 
     pub fn run(self) -> anyhow::Result<Vec<u8>> {

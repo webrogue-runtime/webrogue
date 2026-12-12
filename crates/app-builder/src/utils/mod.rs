@@ -8,45 +8,6 @@ use std::{
 
 use webrogue_vfs::VFS;
 
-pub struct TemporaryFile {
-    path: std::path::PathBuf,
-    _temp_path: tempfile::TempPath,
-}
-
-impl TemporaryFile {
-    pub fn new(dir_path: &std::path::Path) -> anyhow::Result<Self> {
-        Self::in_dir(dir_path, "tmp", ".tmp")
-    }
-
-    fn in_dir(dir_path: &std::path::Path, prefix: &str, suffix: &str) -> anyhow::Result<Self> {
-        let temp_file = tempfile::Builder::new()
-            .prefix(prefix)
-            .suffix(suffix)
-            .tempfile_in(dir_path)?;
-        let path = temp_file.path().to_path_buf();
-
-        Ok(Self {
-            path,
-            _temp_path: temp_file.into_temp_path(),
-        })
-    }
-
-    pub fn create_file(&self) -> anyhow::Result<File> {
-        Ok(File::create(self.path())?)
-    }
-
-    pub fn path(&self) -> &std::path::PathBuf {
-        &self.path
-    }
-}
-
-// Should be handled by tempfile, but, just to ensure...
-impl Drop for TemporaryFile {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(self.path());
-    }
-}
-
 pub fn copy_dir_recursive(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> std::io::Result<()> {
     std::fs::create_dir_all(&dst)?;
     for entry in std::fs::read_dir(src)? {
@@ -103,7 +64,7 @@ pub fn lock_build_dir(build_dir: Option<&Path>, prefix: &str) -> anyhow::Result<
     }
 }
 
-pub fn process_wasm(wrapp_file_path: &std::path::Path) -> anyhow::Result<Vec<u8>> {
+pub fn process_wasm(wrapp_file_path: &Path) -> anyhow::Result<Vec<u8>> {
     let vfs = VFS::build_from_path(wrapp_file_path)?;
     let mut component = webrogue_object_compiler::extract_unprocessed_wasm(&vfs)?;
 
