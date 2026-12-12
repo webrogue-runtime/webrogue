@@ -23,6 +23,8 @@ pub struct Runtime {
     persistent_dir: PathBuf,
     #[cfg(feature = "debug")]
     debug_connection_factory: Option<webrogue_debugger::connection::BoxedConnectionFactory>,
+    #[cfg(feature = "pulley")]
+    pulley: bool,
 }
 
 impl Runtime {
@@ -34,6 +36,8 @@ impl Runtime {
             persistent_dir: persistent_dir.to_path_buf(),
             #[cfg(feature = "debug")]
             debug_connection_factory: None,
+            #[cfg(feature = "pulley")]
+            pulley: false,
         }
     }
 
@@ -45,14 +49,7 @@ impl Runtime {
 
     #[cfg(feature = "pulley")]
     pub fn use_pulley(mut self) -> Self {
-        self.wasmtime_config
-            .target(cfg_select! {
-                all(target_endian = "little", target_pointer_width = "32") => "pulley32",
-                all(target_endian = "little", target_pointer_width = "64") => "pulley64",
-                all(target_endian = "big", target_pointer_width = "32") => "pulley32be",
-                all(target_endian = "big", target_pointer_width = "64") => "pulley64be",
-            })
-            .unwrap();
+        self.pulley = true;
         self
     }
 
@@ -67,6 +64,18 @@ impl Runtime {
     }
 }
 
+#[cfg(feature = "pulley")]
+fn apply_pulley_target(config: &mut wasmtime::Config) {
+    config
+        .target(cfg_select! {
+            all(target_endian = "little", target_pointer_width = "32") => "pulley32",
+            all(target_endian = "little", target_pointer_width = "64") => "pulley64",
+            all(target_endian = "big", target_pointer_width = "32") => "pulley32be",
+            all(target_endian = "big", target_pointer_width = "64") => "pulley64be",
+        })
+        .unwrap();
+}
+
 async fn run_component(
     runtime: Runtime,
     engine: wasmtime::Engine,
@@ -77,9 +86,15 @@ async fn run_component(
     let mut linker = wasmtime::component::Linker::new(&engine);
     wasmtime_wasi::p3::add_to_linker(&mut linker)?;
     wasi_clocks::add_to_linker(&mut linker)?;
-    #[cfg(feature = "gfx")]
-    if runtime.gfx_system.is_some() {
-        webrogue_gfx::add_to_linker(&mut linker)?;
+    if wrapp_config.any_rendering_requirement() {
+        #[cfg(feature = "gfx")]
+        if runtime.gfx_system.is_some() {
+            webrogue_gfx::add_to_linker(&mut linker)?;
+        } else {
+            anyhow::bail!("Graphics support is required but runtime.gfx_system is not supplied")
+        }
+        #[cfg(not(feature = "gfx"))]
+        anyhow::bail!("Graphics support is required but disabled at compile time")
     }
     webrogue_vfs::add_to_linker(&mut linker)?;
     let mut wasi_ctx_builder = wasmtime_wasi::WasiCtx::builder();

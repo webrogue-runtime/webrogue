@@ -10,6 +10,7 @@ pub fn compile(
     wasm: &[u8],
     build_dir: &std::path::Path,
     cache: Option<&std::path::PathBuf>,
+    gfx_allowed: bool,
 ) -> anyhow::Result<()> {
     let aot_dir = build_dir.join("aot");
     match destination {
@@ -22,6 +23,7 @@ pub fn compile(
                     cache,
                     false,
                     AotSymbol::Guest,
+                    gfx_allowed,
                 )
             })?;
             step("Compiling AOT object for AArch64 macOS".to_owned(), || {
@@ -32,6 +34,7 @@ pub fn compile(
                     cache,
                     false,
                     AotSymbol::Guest,
+                    gfx_allowed,
                 )
             })?;
         }
@@ -44,6 +47,7 @@ pub fn compile(
                     cache,
                     false,
                     AotSymbol::Guest,
+                    gfx_allowed,
                 )
             })?;
         }
@@ -58,6 +62,7 @@ pub fn compile(
                         cache,
                         false,
                         AotSymbol::Guest,
+                        gfx_allowed,
                     )
                 },
             )?;
@@ -71,6 +76,7 @@ pub fn compile(
                         cache,
                         false,
                         AotSymbol::Guest,
+                        gfx_allowed,
                     )
                 },
             )?;

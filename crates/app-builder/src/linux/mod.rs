@@ -104,6 +104,7 @@ pub fn build_linux(
     } else {
         GraphicsPresence::Disabled
     };
+    let gfx_allowed = config.any_rendering_requirement();
 
     let wasm = step("Processing WASM code".to_owned(), || {
         crate::utils::process_wasm(wrapp_file_path)
@@ -124,6 +125,7 @@ pub fn build_linux(
                     cache,
                     false,
                     AotSymbol::Guest,
+                    gfx_allowed,
                 )
             })?;
             step("Linking native binary".to_owned(), || {
@@ -148,6 +150,7 @@ pub fn build_linux(
                     cache,
                     false,
                     AotSymbol::Guest,
+                    gfx_allowed,
                 )
             })?;
             step("Linking native binary".to_owned(), || {

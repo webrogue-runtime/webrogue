@@ -35,6 +35,7 @@ pub fn build(
     } else {
         VulkanPresence::Disabled
     };
+    let gfx_allowed = config.any_rendering_requirement();
 
     let gradle_artifacts_dir = AotArtifactType::AndroidGradle.dir_path()?;
     let mut archs_and_artifacts_dirs = BTreeMap::new();
@@ -133,6 +134,7 @@ pub fn build(
                 cache,
                 true,
                 AotSymbol::Guest,
+                gfx_allowed,
             )
         })?;
 

@@ -17,6 +17,11 @@ impl AotRuntime {
     pub async fn run(self) -> anyhow::Result<()> {
         let mut config = webrogue_wasmtime_common::aot_config();
 
+        #[cfg(feature = "pulley")]
+        if self.base.pulley {
+            crate::runtime::apply_pulley_target(&mut config);
+        }
+
         config.with_custom_code_memory(Some(Arc::new(StaticCodeMemory {})));
 
         #[cfg(feature = "gfx")]
