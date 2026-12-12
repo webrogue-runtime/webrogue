@@ -89,7 +89,7 @@ pub fn build(
         || key_password.is_some()
         || key_alias.is_some()
     {
-        let keystore_path = keystore_path.clone().ok_or(anyhow::anyhow!("Missing signing keystore.\nSpecify --keystore-path to sign for release.\nRemove --store-password & --key-password & --key-alias to use debug signing."))?.to_path_buf();
+        let keystore_path = keystore_path.ok_or(anyhow::anyhow!("Missing signing keystore.\nSpecify --keystore-path to sign for release.\nRemove --store-password & --key-password & --key-alias to use debug signing."))?.to_path_buf();
         let store_password = store_password.clone().ok_or(anyhow::anyhow!("Missing signing store password.\nSpecify --store-password to sign for release.\nRemove --keystore-path & --key-password & --key-alias to use debug signing."))?;
         let key_password = key_password.clone().ok_or(anyhow::anyhow!("Missing signing key password.\nSpecify --key-password to sign for release.\nRemove --keystore-path & --store-password & --key-alias to use debug signing."))?;
         let key_alias = key_alias.clone().ok_or(anyhow::anyhow!("Missing signing key alias.\nSpecify --key-alias to sign for release.\nRemove --keystore-path & --store-password & --key-password to use debug signing."))?;
@@ -141,7 +141,7 @@ pub fn build(
         anyhow::bail!(not_found_error)
     };
 
-    let (lock, gradle_build_dir) = lock_build_dir(gradle_project_dir.as_deref(), "android_gradle")?;
+    let (lock, gradle_build_dir) = lock_build_dir(gradle_project_dir, "android_gradle")?;
 
     gradle::build(
         sdk_env,

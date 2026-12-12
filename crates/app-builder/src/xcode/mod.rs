@@ -145,7 +145,7 @@ WEBROGUE_APPLICATION_VERSION = {}
                 types::Destination::MacOS,
                 &wasm,
                 &args.build_dir,
-                args.cache.as_ref().map(PathBuf::as_path),
+                args.cache.as_deref(),
                 gfx_allowed,
             )?;
             build::build(
@@ -167,7 +167,7 @@ WEBROGUE_APPLICATION_VERSION = {}
                 destination,
                 &wasm,
                 &args.build_dir,
-                args.cache.as_ref().map(PathBuf::as_path),
+                args.cache.as_deref(),
                 gfx_allowed,
             )?;
             build::build(
@@ -181,14 +181,14 @@ WEBROGUE_APPLICATION_VERSION = {}
                 types::Destination::MacOS,
                 &wasm,
                 &args.build_dir,
-                args.cache.as_ref().map(PathBuf::as_path),
+                args.cache.as_deref(),
                 gfx_allowed,
             )?;
             object::compile(
                 types::Destination::Ios,
                 &wasm,
                 &args.build_dir,
-                args.cache.as_ref().map(PathBuf::as_path),
+                args.cache.as_deref(),
                 gfx_allowed,
             )?;
             if is_simulator_supported {
@@ -196,7 +196,7 @@ WEBROGUE_APPLICATION_VERSION = {}
                     types::Destination::IOSSim,
                     &wasm,
                     &args.build_dir,
-                    args.cache.as_ref().map(PathBuf::as_path),
+                    args.cache.as_deref(),
                     gfx_allowed,
                 )?;
             } else {
