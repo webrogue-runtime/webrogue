@@ -71,6 +71,7 @@ pub fn build(
     arch: WindowsArch,
     is_console: bool,
     cache: Option<&Path>,
+    license_path: Option<&Path>,
     // vulkan_fallback: Option<crate::windows::VulkanFallback>,
 ) -> anyhow::Result<()> {
     let vfs = VFS::build_from_path(wrapp_file_path)?;
@@ -92,6 +93,8 @@ pub fn build(
     } else {
         GraphicsPresence::Disabled
     };
+
+    let licenses_variant = crate::aot_licenses_variant(&graphics);
 
     let wasm = step("Processing WASM code".to_owned(), || {
         crate::utils::process_wasm(wrapp_file_path)
@@ -179,5 +182,8 @@ pub fn build(
 
         anyhow::Ok(())
     })?;
+
+    crate::write_third_party_licenses_for_variant(licenses_variant, license_path, false)?;
+
     anyhow::Ok(())
 }

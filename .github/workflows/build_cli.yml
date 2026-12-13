@@ -141,6 +141,7 @@ jobs:
           for /f "usebackq tokens=*" %%i in (`vswhere -latest -find Common7\Tools\VsDevCmd.bat`) do (
             call "%%i"
           )
+          echo VCToolsInstallDir=%VCToolsInstallDir%
           REM gfxstream doesn't seem to support MSVC
           set CC=clang-cl
           set CXX=clang-cl

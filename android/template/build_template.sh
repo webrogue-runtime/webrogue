@@ -5,7 +5,30 @@ set -e
 
 
 cd .. # android
+REPO_ROOT="$(pwd)/.."
 . ./setup_sdk.sh
+
+# Ship LICENSE/NOTICE plus a per-variant third-party inventory
+# (generated for exactly this artifact variant/target).
+# Usage: copy_license_files <dest> <variant> <features-csv-or-empty> <target-triple>
+copy_license_files() {
+    local dest="$1" variant="$2" features="$3" target="$4"
+    mkdir -p "$dest"
+    cp "$REPO_ROOT/LICENSE" "$REPO_ROOT/NOTICE" "$dest/"
+    # POSIX sh has no arrays; build the argument list in "$@" instead.
+    set -- --root webrogue-aot-lib --variant "$variant" --target "$target" --output "$dest/THIRD_PARTY_LICENSES.txt"
+    if [ -n "$features" ]; then
+        set -- "$@" --features "$features"
+    fi
+    if ! (cd "$REPO_ROOT" && cargo run -q -p webrogue-licenses-gen -- "$@"); then
+        echo "WARNING: failed to generate THIRD_PARTY_LICENSES.txt for $dest" >&2
+        if [ -f "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" ]; then
+            cp "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" "$dest/"
+        else
+            echo "WARNING: THIRD_PARTY_LICENSES.txt missing in artifact dir $dest" >&2
+        fi
+    fi
+}
 # ./runtime/gradlew --no-daemon --project-dir=runtime :runner:assembleRelease
 
 GRADLE_OUT_PATH=../aot_artifacts/android-gradle
@@ -13,6 +36,9 @@ rm -rf $GRADLE_OUT_PATH
 mkdir -p $GRADLE_OUT_PATH
 mkdir -p $GRADLE_OUT_PATH/template
 GRADLE_OUT_PATH="$(realpath $GRADLE_OUT_PATH)"
+# The Gradle template carries both Vulkan types -> gfx+vulkan superset.
+copy_license_files "$GRADLE_OUT_PATH" aot-gfx-vulkan gfx,vulkan aarch64-linux-android
+copy_license_files "$GRADLE_OUT_PATH/template" aot-gfx-vulkan gfx,vulkan aarch64-linux-android
 
 rm -rf ./template/gradle
 cp -r ./runtime/gradle ./template/gradle
@@ -111,5 +137,11 @@ for TARGET in arm64-v8a x86_64; do
         mkdir -p $OUT_PATH
         OUT_PATH="$(realpath $OUT_PATH)"
         cp ./runtime/runner/src/main/jniLibs-$VULKAN_TYPE/$TARGET/libwebrogue.so $OUT_PATH/libwebrogue.so
+        case "$VULKAN_TYPE" in
+            novulkan) LIC_VARIANT=aot-gfx-novulkan; LIC_FEATURES=gfx ;;
+            vulkan) LIC_VARIANT=aot-gfx-vulkan; LIC_FEATURES=gfx,vulkan ;;
+            *) echo "unknown VULKAN_TYPE $VULKAN_TYPE" >&2; exit 1 ;;
+        esac
+        copy_license_files "$OUT_PATH" "$LIC_VARIANT" "$LIC_FEATURES" "${RUST_TARGET}-linux-android"
     done
 done

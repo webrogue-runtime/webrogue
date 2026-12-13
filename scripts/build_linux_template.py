@@ -70,6 +70,44 @@ def copy_many(patterns: list[str], dest_dir: Path) -> None:
         shutil.copy2(source, dest_dir)
 
 
+LICENSE_FILES = ("LICENSE", "NOTICE")
+
+
+def copy_license_files(
+    dest_dir: Path,
+    features: tuple[str, ...],
+    variant_name: str,
+    target_triple: str,
+) -> None:
+    """Ship LICENSE/NOTICE plus a per-variant third-party inventory.
+
+    The inventory is generated for exactly this artifact variant
+    (root package + features + target), so e.g. the nogfx artifact
+    does not list virglrenderer.
+    """
+    for name in LICENSE_FILES:
+        shutil.copy2(REPO_ROOT / name, dest_dir)
+    cmd = [
+        "cargo", "run", "-q", "-p", "webrogue-licenses-gen", "--",
+        "--root", "webrogue-aot-lib",
+        "--target", target_triple,
+        "--variant", variant_name,
+        "--output", str(dest_dir / "THIRD_PARTY_LICENSES.txt"),
+    ]
+    if features:
+        cmd += ["--features", ",".join(features)]
+    result = subprocess.run(cmd, cwd=REPO_ROOT, capture_output=True, text=True)
+    if result.returncode != 0:
+        print(
+            f"WARNING: failed to generate THIRD_PARTY_LICENSES.txt for "
+            f"{dest_dir}:\n{result.stderr}",
+            file=sys.stderr,
+        )
+        fallback = REPO_ROOT / "THIRD_PARTY_LICENSES.txt"
+        if fallback.is_file():
+            shutil.copy2(fallback, dest_dir / fallback.name)
+
+
 def reset_dir(path: Path) -> None:
     """``rm -rf`` then ``mkdir -p``."""
     if path.exists():
@@ -269,12 +307,15 @@ def build(libc: str, arch: str) -> None:
         compile_main.append(f"--gcc-install-dir={gcc_dir}")
     compile_main += ["main.c", "-nostdlib", "-c", "-o", "main.o"]
 
+    copy_license_files(common_out_dir, (), "aot-nogfx", target_triple)
+
     try:
         run(compile_main)
 
         for variant, features in FEATURE_SETS:
             out_dir = Path(f"{common_out_dir}-{variant}")
             reset_dir(out_dir)
+            copy_license_files(out_dir, features, f"aot-{variant}", target_triple)
 
             cargo_flags = [
                 "cargo",

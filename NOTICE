@@ -1,0 +1,40 @@
+Webrogue
+Copyright Artem Borovik and the Webrogue contributors.
+
+Licensed under the Apache License, Version 2.0 (the "License"), with
+the LLVM exception reproduced at the end of the LICENSE file; see
+LICENSE for the full terms. SPDX-License-Identifier:
+Apache-2.0 WITH LLVM-exception
+
+This distribution contains code from third parties. Their license
+texts and copyright notices are collected in THIRD_PARTY_LICENSES.txt
+(which ships with release archives and AOT artifacts) and, for
+non-Cargo embedded components, are also available at runtime via the
+`webrogue licenses` command. The full Cargo dependency graph is
+audited with webrogue-licenses-gen and the policy
+in deny.toml (`cargo deny check licenses`).
+
+Forks (see .gitmodules): external/wasmtime, external/virglrenderer
+and external/zstd-rs are Webrogue forks of upstream projects
+(Bytecode Alliance Wasmtime/Cranelift, virglrenderer/Mesa, and
+zstd-rs); external/wasi-gfx-runtime is a pinned upstream checkout.
+Modifications in the forks are available from
+https://github.com/webrogue-runtime/ -- upstream license and
+copyright notices are retained in those trees.
+
+Weak-copyleft / system components, summarized (controlling texts are
+in THIRD_PARTY_LICENSES.txt; per-artifact linking modes are documented
+in docs/licensing.md in the repository):
+- glibc (Linux): LGPL-2.1; the library is linked dynamically on end
+  systems (only startup object fragments are static). GTK/WebKitGTK
+  (LGPL) are used only by the Linux launcher, likewise dynamically;
+  they are not part of the CLI, AOT artifacts or generated AOT apps.
+- libgcc: GPL-3.0 with the GCC Runtime Library Exception; the
+  exception permits static linking into generated applications
+  without making them GPL-licensed.
+- Microsoft Visual C++ Runtime / Universal CRT (Windows): release
+  object code statically linked from a licensed Visual Studio 2022
+  toolset; see the microsoft_crt entry in THIRD_PARTY_LICENSES.txt
+  (exact toolset version is recorded in VCToolsVersion.txt).
+- MPL-2.0 Rust crates (cssparser, selectors, option-ext, dtoa-short):
+  linked unmodified; upstream source is public.

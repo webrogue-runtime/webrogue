@@ -1,8 +1,31 @@
 # apple/template
 cd $(dirname $0)
 set -e
+REPO_ROOT="$(pwd)/../.."
 # apple/runtime
 cd ../runtime
+
+# Ship LICENSE/NOTICE plus a per-variant third-party inventory
+# (generated for exactly this artifact variant/target).
+# Usage: copy_license_files <dest> <variant> <features-csv-or-empty> <target-triple>
+copy_license_files() {
+    local dest="$1" variant="$2" features="$3" target="$4"
+    mkdir -p "$dest"
+    cp "$REPO_ROOT/LICENSE" "$REPO_ROOT/NOTICE" "$dest/"
+    # POSIX sh has no arrays; build the argument list in "$@" instead.
+    set -- --root webrogue-aot-lib --variant "$variant" --target "$target" --output "$dest/THIRD_PARTY_LICENSES.txt"
+    if [ -n "$features" ]; then
+        set -- "$@" --features "$features"
+    fi
+    if ! (cd "$REPO_ROOT" && cargo run -q -p webrogue-licenses-gen -- "$@"); then
+        echo "WARNING: failed to generate THIRD_PARTY_LICENSES.txt for $dest" >&2
+        if [ -f "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" ]; then
+            cp "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" "$dest/"
+        else
+            echo "WARNING: THIRD_PARTY_LICENSES.txt missing in artifact dir $dest" >&2
+        fi
+    fi
+}
 
 sh setup.command
 
@@ -101,6 +124,9 @@ rm -rf $OUT_PATH
 mkdir -p $OUT_PATH
 mkdir -p $OUT_PATH/template
 OUT_PATH="$(realpath $OUT_PATH)"
+# The Xcode template carries both Vulkan and stub libraries -> gfx+vulkan superset.
+copy_license_files "$OUT_PATH" aot-gfx-vulkan gfx,vulkan aarch64-apple-darwin
+copy_license_files "$OUT_PATH/template" aot-gfx-vulkan gfx,vulkan aarch64-apple-darwin
 
 TARGET_FILES=$(cat template_files.txt)
 

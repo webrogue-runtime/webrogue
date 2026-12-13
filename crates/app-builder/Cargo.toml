@@ -31,6 +31,7 @@ tempfile = { workspace = true }
 semver = { workspace = true, default-features = false }
 reqwest = { workspace = true, optional = true }
 schemars = { workspace = true }
+webrogue-licenses = { workspace = true }
 webrogue-lld = { workspace = true }
 webrogue-object-compiler = { workspace = true }
 webrogue-wasm-processing = { workspace = true }

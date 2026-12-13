@@ -21,6 +21,11 @@ pub enum Commands {
         /// Defaults to x86_64.
         #[arg(long)]
         arch: Option<crate::linux::LinuxArch>,
+        /// Path to write the THIRD_PARTY_LICENSES.txt inventory for
+        /// this build. By default no license file is written.
+        #[arg(long, value_name = "PATH")]
+        #[serde(default)]
+        license: Option<std::path::PathBuf>,
     },
     /// Build Android app using Gradle project
     #[serde(rename = "android")]
@@ -75,6 +80,14 @@ pub enum Commands {
         #[arg(long)]
         #[serde(default)]
         experimental_no_gradle: bool,
+        /// Path to also write the THIRD_PARTY_LICENSES.txt inventory
+        /// for this build to an external file. The inventory is always
+        /// embedded into the APK (assets/THIRD_PARTY_LICENSES.txt), so
+        /// this external copy is a convenience duplicate only and is
+        /// not needed for license compliance.
+        #[arg(long, value_name = "PATH")]
+        #[serde(default)]
+        license: Option<std::path::PathBuf>,
     },
     /// Build Windows app
     #[serde(rename = "windows")]
@@ -93,6 +106,11 @@ pub enum Commands {
         #[arg(long)]
         #[serde(default)]
         console: bool,
+        /// Path to write the THIRD_PARTY_LICENSES.txt inventory for
+        /// this build. By default no license file is written.
+        #[arg(long, value_name = "PATH")]
+        #[serde(default)]
+        license: Option<std::path::PathBuf>,
         // /// Specify the Vulkan fallback renderer to use.
         // /// Some Windows machines may lack support of Vulkan due to missing or outdated drivers or unsupported hardware.
         // /// Webrogue provides two software Vulkan implementations as a fallback: SwiftShader and Lavapipe.
@@ -110,6 +128,14 @@ pub enum Commands {
         wrapp_path: std::path::PathBuf,
         /// Path where resulting project will be placed
         build_dir: std::path::PathBuf,
+        /// Path to also write the THIRD_PARTY_LICENSES.txt inventory
+        /// for this build to an external file. The inventory is always
+        /// embedded into the app bundle, so this external copy is a
+        /// convenience duplicate only and is not needed for license
+        /// compliance.
+        #[arg(long, value_name = "PATH")]
+        #[serde(default)]
+        license: Option<std::path::PathBuf>,
         #[command(subcommand)]
         commands: crate::xcode::XcodeCommands,
     },
@@ -123,6 +149,7 @@ impl Commands {
                 out_path,
                 libc,
                 arch,
+                license,
             } => {
                 crate::linux::build_linux(
                     wrapp_path,
@@ -130,6 +157,7 @@ impl Commands {
                     libc.unwrap_or(crate::linux::LibC::GLibC),
                     arch.unwrap_or(crate::linux::LinuxArch::X86_64),
                     cache.map(AsRef::as_ref),
+                    license.as_deref(),
                 )?;
             }
             Commands::Android {
@@ -144,6 +172,7 @@ impl Commands {
                 key_alias,
                 output,
                 experimental_no_gradle,
+                license,
             } => crate::android::build(
                 wrapp_path,
                 gradle_project_dir.as_deref(),
@@ -157,12 +186,14 @@ impl Commands {
                 output,
                 cache.map(PathBuf::as_path),
                 *experimental_no_gradle,
+                license.as_deref(),
             )?,
             Commands::Windows {
                 wrapp_path,
                 out_path,
                 arch,
                 console,
+                license,
                 // vulkan_fallback,
             } => crate::windows::build(
                 wrapp_path,
@@ -172,17 +203,20 @@ impl Commands {
                     .unwrap_or(&crate::windows::WindowsArch::X86_64),
                 *console,
                 cache.map(AsRef::as_ref),
+                license.as_deref(),
                 // vulkan_fallback.clone(),
             )?,
             Commands::Xcode {
                 wrapp_path,
                 build_dir,
+                license,
                 commands,
             } => crate::xcode::run(
                 crate::xcode::XcodeArgs {
                     wrapp_path: wrapp_path.clone(),
                     build_dir: build_dir.clone(),
                     cache: cache.cloned(),
+                    license_path: license.clone(),
                 },
                 commands,
             )?,

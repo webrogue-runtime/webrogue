@@ -69,6 +69,20 @@ pub enum Signing {
     },
 }
 
+/// Android AOT artifacts exist only in gfx variants (with or without
+/// Vulkan; there is no `nogfx` Android runtime library), so the
+/// license variant follows the same `VulkanPresence` selection the
+/// builders use to pick `libwebrogue.so`.
+fn android_licenses_variant(
+    vulkan: crate::aot_artifacts::VulkanPresence,
+) -> webrogue_licenses::AotVariant {
+    use crate::aot_artifacts::VulkanPresence;
+    match vulkan {
+        VulkanPresence::Enabled => webrogue_licenses::AotVariant::GfxVulkan,
+        VulkanPresence::Disabled => webrogue_licenses::AotVariant::GfxNoVulkan,
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn build(
     wrapp_path: &Path,
@@ -83,6 +97,7 @@ pub fn build(
     output: &Path,
     cache: Option<&Path>,
     no_gradle: bool,
+    license_path: Option<&Path>,
 ) -> anyhow::Result<()> {
     let signing = if keystore_path.is_some()
         || store_password.is_some()
@@ -108,7 +123,7 @@ pub fn build(
             gradle_project_dir.is_none(),
             "--gradle-project-dir cannot be used together with --experimental-no-gradle"
         );
-        return apk::build(wrapp_path, archs, &signing, output, cache);
+        return apk::build(wrapp_path, archs, &signing, output, cache, license_path);
     }
 
     let java_home_env = if let Some(java_home) = java_home {
@@ -152,6 +167,7 @@ pub fn build(
         signing,
         output,
         cache,
+        license_path,
     )?;
     drop(lock);
     Ok(())

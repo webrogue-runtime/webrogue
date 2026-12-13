@@ -8388,6 +8388,7 @@ dependencies = [
  "webrogue-cli-goodies",
  "webrogue-common",
  "webrogue-icons",
+ "webrogue-licenses",
  "webrogue-lld",
  "webrogue-object-compiler",
  "webrogue-vfs",
@@ -8698,6 +8699,17 @@ dependencies = [
 [[package]]
 name = "webrogue-licenses"
 version = "0.3.1"
+dependencies = [
+ "webrogue-licenses-gen",
+]
+
+[[package]]
+name = "webrogue-licenses-gen"
+version = "0.3.1"
+dependencies = [
+ "anyhow",
+ "serde_json",
+]
 
 [[package]]
 name = "webrogue-lld"
