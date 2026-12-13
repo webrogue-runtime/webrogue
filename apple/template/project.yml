@@ -39,6 +39,7 @@ targets:
     sources:
       - macos/main.m
       - aot.swrapp
+      - THIRD_PARTY_LICENSES.txt
       - aot.xcconfig
       - AppIcon.icon
     configFiles:
@@ -109,6 +110,7 @@ targets:
       - ios/LaunchScreen.storyboard
       - ios/main.m
       - aot.swrapp
+      - THIRD_PARTY_LICENSES.txt
       - aot.xcconfig
       - AppIcon.icon
     configFiles:

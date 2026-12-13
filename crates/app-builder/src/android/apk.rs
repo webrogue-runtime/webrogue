@@ -18,6 +18,7 @@ pub fn build(
     signing: &Signing,
     output: &Path,
     cache: Option<&Path>,
+    license_path: Option<&Path>,
 ) -> anyhow::Result<()> {
     anyhow::ensure!(
         !archs.is_empty(),
@@ -156,6 +157,11 @@ pub fn build(
                 swrapp: swrapp.into(),
                 libraries,
                 res_files,
+                licenses: webrogue_licenses::aot_third_party_licenses(
+                    crate::android::android_licenses_variant(vulkan),
+                )
+                .as_bytes()
+                .to_vec(),
             },
             &key,
             &mut output_file,
@@ -164,7 +170,8 @@ pub fn build(
 
     crate::write_third_party_licenses_for_variant(
         crate::android::android_licenses_variant(vulkan),
-        &crate::android::android_third_party_licenses_path(output),
+        license_path,
+        true,
     )?;
 
     Ok(())

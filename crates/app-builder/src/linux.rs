@@ -80,6 +80,7 @@ pub fn build_linux(
     libc: LibC,
     arch: LinuxArch,
     cache: Option<&Path>,
+    license_path: Option<&Path>,
 ) -> anyhow::Result<()> {
     let vfs = VFS::build_from_path(wrapp_file_path)?;
 
@@ -184,10 +185,7 @@ pub fn build_linux(
         anyhow::Ok(())
     })?;
 
-    crate::write_third_party_licenses_for_variant(
-        licenses_variant,
-        &crate::sibling_third_party_licenses_path(output_file_path),
-    )?;
+    crate::write_third_party_licenses_for_variant(licenses_variant, license_path, false)?;
 
     anyhow::Ok(())
 }

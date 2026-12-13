@@ -80,6 +80,7 @@ fn contents() -> ApkContents {
                 deflated: true,
             },
         ],
+        licenses: b"dummy third-party licenses".to_vec(),
     }
 }
 
@@ -273,6 +274,10 @@ fn gradle_like_apk_round_trips() {
         Some("META-INF/com/android/build/gradle/app-metadata.properties")
     );
     assert_eq!(names.last().map(String::as_str), Some("resources.arsc"));
+    assert_eq!(
+        read_zip(&unsigned, "assets/THIRD_PARTY_LICENSES.txt"),
+        b"dummy third-party licenses"
+    );
 
     check_alignment(&unsigned);
 

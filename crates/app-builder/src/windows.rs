@@ -71,6 +71,7 @@ pub fn build(
     arch: WindowsArch,
     is_console: bool,
     cache: Option<&Path>,
+    license_path: Option<&Path>,
     // vulkan_fallback: Option<crate::windows::VulkanFallback>,
 ) -> anyhow::Result<()> {
     let vfs = VFS::build_from_path(wrapp_file_path)?;
@@ -182,10 +183,7 @@ pub fn build(
         anyhow::Ok(())
     })?;
 
-    crate::write_third_party_licenses_for_variant(
-        licenses_variant,
-        &crate::sibling_third_party_licenses_path(output_file_path),
-    )?;
+    crate::write_third_party_licenses_for_variant(licenses_variant, license_path, false)?;
 
     anyhow::Ok(())
 }

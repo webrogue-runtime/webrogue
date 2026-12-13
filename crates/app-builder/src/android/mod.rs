@@ -83,16 +83,6 @@ fn android_licenses_variant(
     }
 }
 
-/// License file destination for Android outputs: inside the output
-/// directory, or next to the output APK file.
-fn android_third_party_licenses_path(output: &Path) -> PathBuf {
-    if output.is_dir() {
-        output.join("THIRD_PARTY_LICENSES.txt")
-    } else {
-        crate::sibling_third_party_licenses_path(output)
-    }
-}
-
 #[allow(clippy::too_many_arguments)]
 pub fn build(
     wrapp_path: &Path,
@@ -107,6 +97,7 @@ pub fn build(
     output: &Path,
     cache: Option<&Path>,
     no_gradle: bool,
+    license_path: Option<&Path>,
 ) -> anyhow::Result<()> {
     let signing = if keystore_path.is_some()
         || store_password.is_some()
@@ -132,7 +123,7 @@ pub fn build(
             gradle_project_dir.is_none(),
             "--gradle-project-dir cannot be used together with --experimental-no-gradle"
         );
-        return apk::build(wrapp_path, archs, &signing, output, cache);
+        return apk::build(wrapp_path, archs, &signing, output, cache, license_path);
     }
 
     let java_home_env = if let Some(java_home) = java_home {
@@ -176,6 +167,7 @@ pub fn build(
         signing,
         output,
         cache,
+        license_path,
     )?;
     drop(lock);
     Ok(())

@@ -37,6 +37,7 @@ pub struct XcodeArgs {
     pub wrapp_path: PathBuf,
     pub build_dir: PathBuf,
     pub cache: Option<PathBuf>,
+    pub license_path: Option<PathBuf>,
 }
 
 const NO_VULKAN_ON_SIM_ERROR: &str = "Vulkan is currently unsupported on iOS Simulator";
@@ -139,6 +140,21 @@ WEBROGUE_APPLICATION_VERSION = {}
     let wasm = step("Processing WASM code".to_owned(), || {
         crate::utils::process_wasm(&args.wrapp_path)
     })?;
+
+    let any_vulkan_needed = wrapp_config
+        .vulkan_rendering_requirement()
+        .to_bool_option()
+        .unwrap_or(true);
+
+    std::fs::write(
+        args.build_dir.join("THIRD_PARTY_LICENSES.txt"),
+        webrogue_licenses::aot_third_party_licenses(if any_vulkan_needed {
+            webrogue_licenses::AotVariant::GfxVulkan
+        } else {
+            webrogue_licenses::AotVariant::GfxNoVulkan
+        }),
+    )?;
+
     match command {
         XcodeCommands::Macos { config } => {
             object::compile(
@@ -210,24 +226,14 @@ WEBROGUE_APPLICATION_VERSION = {}
         }
     }
 
-    // The needed library (VirGL impl vs stub) is selected per platform
-    // from the same Vulkan requirement used in the template setup
-    // above; the inventory matches whether any platform needs Vulkan.
-    let any_vulkan_needed = ["macos", "iphoneos", "iphonesimulator"]
-        .iter()
-        .any(|platform| {
-            wrapp_config
-                .vulkan_rendering_requirement()
-                .to_bool_option()
-                .unwrap_or(platform != &"iphonesimulator")
-        });
     crate::write_third_party_licenses_for_variant(
         if any_vulkan_needed {
             webrogue_licenses::AotVariant::GfxVulkan
         } else {
             webrogue_licenses::AotVariant::GfxNoVulkan
         },
-        &args.build_dir.join("THIRD_PARTY_LICENSES.txt"),
+        args.license_path.as_deref(),
+        true,
     )?;
 
     let new_stamp: types::Stamp = types::Stamp {

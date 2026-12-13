@@ -27,29 +27,27 @@ pub(crate) fn aot_licenses_variant(
     }
 }
 
-/// `<output>.THIRD_PARTY_LICENSES.txt` next to a single-file output
-/// (Linux/Windows executables, APKs).
-pub(crate) fn sibling_third_party_licenses_path(
-    output_file_path: &std::path::Path,
-) -> std::path::PathBuf {
-    let file_name = output_file_path
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "output".to_string());
-    output_file_path.with_file_name(format!("{file_name}.THIRD_PARTY_LICENSES.txt"))
-}
-
-/// Write the variant's `THIRD_PARTY_LICENSES.txt` inventory to `dest`.
 pub(crate) fn write_third_party_licenses_for_variant(
     variant: webrogue_licenses::AotVariant,
-    dest: &std::path::Path,
+    license_path: Option<&std::path::Path>,
+    embedded_in_package: bool,
 ) -> anyhow::Result<()> {
-    let licenses = webrogue_licenses::aot_third_party_licenses(variant);
-    std::fs::write(dest, licenses)?;
-    webrogue_cli_goodies::note(&format!(
-        "Third-party license inventory written to '{}'",
-        dest.display()
-    ));
+    match license_path {
+        Some(dest) => {
+            let licenses = webrogue_licenses::aot_third_party_licenses(variant);
+            std::fs::write(dest, licenses)?;
+        }
+        None => {
+            if !embedded_in_package {
+                webrogue_cli_goodies::warning(
+                    "No --license path specified: THIRD_PARTY_LICENSES.txt will not be \
+                     written. Redistributing the generated application normally requires \
+                     accompanying third-party license notices; pass --license <PATH> to \
+                     write the inventory for this build variant.",
+                );
+            }
+        }
+    }
     anyhow::Ok(())
 }
 

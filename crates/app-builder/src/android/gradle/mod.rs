@@ -27,6 +27,7 @@ pub fn build(
     signing: Signing,
     output: &Path,
     cache: Option<&Path>,
+    license_path: Option<&Path>,
 ) -> anyhow::Result<()> {
     let vfs = VFS::build_from_path(container_path)?;
     let config = vfs.config().clone();
@@ -82,6 +83,13 @@ pub fn build(
             },
         )
     })?;
+
+    std::fs::write(
+        assets_path.join("THIRD_PARTY_LICENSES.txt"),
+        webrogue_licenses::aot_third_party_licenses(crate::android::android_licenses_variant(
+            vulkan,
+        )),
+    )?;
 
     let icons_stamp = icons::build(
         build_dir,
@@ -161,7 +169,8 @@ pub fn build(
 
     crate::write_third_party_licenses_for_variant(
         crate::android::android_licenses_variant(vulkan),
-        &crate::android::android_third_party_licenses_path(output),
+        license_path,
+        true,
     )?;
 
     Ok(())
