@@ -210,13 +210,23 @@ WEBROGUE_APPLICATION_VERSION = {}
         }
     }
 
-    // The Xcode template carries both Vulkan and stub libraries (the
-    // selection happens at Xcode build time), so ship the gfx+vulkan
-    // inventory superset in the project directory.
-    crate::write_third_party_licenses(
-        crate::aot_artifacts::GraphicsPresence::Enabled(
-            crate::aot_artifacts::VulkanPresence::Enabled,
-        ),
+    // The needed library (VirGL impl vs stub) is selected per platform
+    // from the same Vulkan requirement used in the template setup
+    // above; the inventory matches whether any platform needs Vulkan.
+    let any_vulkan_needed = ["macos", "iphoneos", "iphonesimulator"]
+        .iter()
+        .any(|platform| {
+            wrapp_config
+                .vulkan_rendering_requirement()
+                .to_bool_option()
+                .unwrap_or(platform != &"iphonesimulator")
+        });
+    crate::write_third_party_licenses_for_variant(
+        if any_vulkan_needed {
+            webrogue_licenses::AotVariant::GfxVulkan
+        } else {
+            webrogue_licenses::AotVariant::GfxNoVulkan
+        },
         &args.build_dir.join("THIRD_PARTY_LICENSES.txt"),
     )?;
 

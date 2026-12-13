@@ -53,12 +53,5 @@ pub(crate) fn write_third_party_licenses_for_variant(
     anyhow::Ok(())
 }
 
-pub(crate) fn write_third_party_licenses(
-    graphics: aot_artifacts::GraphicsPresence,
-    dest: &std::path::Path,
-) -> anyhow::Result<()> {
-    write_third_party_licenses_for_variant(aot_licenses_variant(&graphics), dest)
-}
-
 #[cfg(feature = "internal-commands")]
 pub use internal_commands::InternalCommands;

@@ -158,6 +158,12 @@ pub fn build(
     if old_stamp.as_ref() != Some(&new_stamp) {
         write_stamp(new_stamp, build_dir)?;
     }
+
+    crate::write_third_party_licenses_for_variant(
+        crate::android::android_licenses_variant(vulkan),
+        &crate::android::android_third_party_licenses_path(output),
+    )?;
+
     Ok(())
 }
 

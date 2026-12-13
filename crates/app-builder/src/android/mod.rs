@@ -69,10 +69,22 @@ pub enum Signing {
     },
 }
 
+/// Android AOT artifacts exist only in gfx variants (with or without
+/// Vulkan; there is no `nogfx` Android runtime library), so the
+/// license variant follows the same `VulkanPresence` selection the
+/// builders use to pick `libwebrogue.so`.
+fn android_licenses_variant(
+    vulkan: crate::aot_artifacts::VulkanPresence,
+) -> webrogue_licenses::AotVariant {
+    use crate::aot_artifacts::VulkanPresence;
+    match vulkan {
+        VulkanPresence::Enabled => webrogue_licenses::AotVariant::GfxVulkan,
+        VulkanPresence::Disabled => webrogue_licenses::AotVariant::GfxNoVulkan,
+    }
+}
+
 /// License file destination for Android outputs: inside the output
-/// directory, or next to the output APK file. Android builds use the
-/// gfx+vulkan inventory (superset; the Gradle template carries both
-/// Vulkan types).
+/// directory, or next to the output APK file.
 fn android_third_party_licenses_path(output: &Path) -> PathBuf {
     if output.is_dir() {
         output.join("THIRD_PARTY_LICENSES.txt")
@@ -120,13 +132,7 @@ pub fn build(
             gradle_project_dir.is_none(),
             "--gradle-project-dir cannot be used together with --experimental-no-gradle"
         );
-        apk::build(wrapp_path, archs, &signing, output, cache)?;
-        return crate::write_third_party_licenses(
-            crate::aot_artifacts::GraphicsPresence::Enabled(
-                crate::aot_artifacts::VulkanPresence::Enabled,
-            ),
-            &android_third_party_licenses_path(output),
-        );
+        return apk::build(wrapp_path, archs, &signing, output, cache);
     }
 
     let java_home_env = if let Some(java_home) = java_home {
@@ -172,11 +178,5 @@ pub fn build(
         cache,
     )?;
     drop(lock);
-    crate::write_third_party_licenses(
-        crate::aot_artifacts::GraphicsPresence::Enabled(
-            crate::aot_artifacts::VulkanPresence::Enabled,
-        ),
-        &android_third_party_licenses_path(output),
-    )?;
     Ok(())
 }

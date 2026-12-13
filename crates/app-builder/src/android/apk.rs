@@ -162,5 +162,10 @@ pub fn build(
         )
     })?;
 
+    crate::write_third_party_licenses_for_variant(
+        crate::android::android_licenses_variant(vulkan),
+        &crate::android::android_third_party_licenses_path(output),
+    )?;
+
     Ok(())
 }
