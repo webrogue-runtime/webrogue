@@ -12,11 +12,12 @@ copy_license_files() {
     local dest="$1" variant="$2" features="$3" target="$4"
     mkdir -p "$dest"
     cp "$REPO_ROOT/LICENSE" "$REPO_ROOT/NOTICE" "$dest/"
-    local gen_args=(--root webrogue-aot-lib --variant "$variant" --target "$target" --output "$dest/THIRD_PARTY_LICENSES.txt")
+    # POSIX sh has no arrays; build the argument list in "$@" instead.
+    set -- --root webrogue-aot-lib --variant "$variant" --target "$target" --output "$dest/THIRD_PARTY_LICENSES.txt"
     if [ -n "$features" ]; then
-        gen_args+=(--features "$features")
+        set -- "$@" --features "$features"
     fi
-    if ! (cd "$REPO_ROOT" && cargo run -q -p webrogue-licenses-gen -- "${gen_args[@]}"); then
+    if ! (cd "$REPO_ROOT" && cargo run -q -p webrogue-licenses-gen -- "$@"); then
         echo "WARNING: failed to generate THIRD_PARTY_LICENSES.txt for $dest" >&2
         if [ -f "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" ]; then
             cp "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" "$dest/"

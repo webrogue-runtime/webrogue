@@ -1,21 +1,37 @@
-//! Generate the per-AOT-variant `THIRD_PARTY_LICENSES` inventories
-//! embedded in this crate (`aot_*()` accessors in lib.rs).
+//! Generate the per-component `THIRD_PARTY_LICENSES` inventories
+//! embedded in this crate (`aot_*()` / `cli_third_party_licenses()`
+//! accessors in lib.rs).
 //!
 //! Generation runs `cargo metadata` (via webrogue-licenses-gen) for
-//! the `webrogue-aot-lib` root package once per AOT feature variant:
-//! `nogfx`, `gfx` and `gfx,vulkan`. If metadata is unavailable (for
-//! example in a sandboxed docs build), fall back to the curated
-//! non-Cargo texts so the binary still carries license notices.
+//! the `webrogue` root package (the CLI; printed by
+//! `webrogue licenses`) and for the `webrogue-aot-lib` root package
+//! once per AOT feature variant: `nogfx`, `gfx` and `gfx,vulkan`
+//! (written next to generated applications by `webrogue compile`).
+//! If metadata is unavailable (for example in a sandboxed docs
+//! build), fall back to the curated non-Cargo texts so the binary
+//! still carries license notices.
 
 use std::path::{Path, PathBuf};
 
 use webrogue_licenses_gen::{Spec, Variant, generate};
 
-const VARIANTS: [(&str, Variant, &[&str]); 3] = [
-    ("aot-nogfx.txt", Variant::AotNoGfx, &[]),
-    ("aot-gfx-novulkan.txt", Variant::AotGfxNoVulkan, &["gfx"]),
+const VARIANTS: [(&str, &str, Variant, &[&str]); 4] = [
+    (
+        "cli.txt",
+        "webrogue",
+        Variant::Cli,
+        &["full", "downloadable-artifacts"],
+    ),
+    ("aot-nogfx.txt", "webrogue-aot-lib", Variant::AotNoGfx, &[]),
+    (
+        "aot-gfx-novulkan.txt",
+        "webrogue-aot-lib",
+        Variant::AotGfxNoVulkan,
+        &["gfx"],
+    ),
     (
         "aot-gfx-vulkan.txt",
+        "webrogue-aot-lib",
         Variant::AotGfxVulkan,
         &["gfx", "vulkan"],
     ),
@@ -68,10 +84,10 @@ fn main() {
         }
     }
 
-    for (file_name, variant, features) in VARIANTS {
+    for (file_name, root_package, variant, features) in VARIANTS {
         let spec = Spec {
             workspace_manifest: workspace_root.join("Cargo.toml"),
-            root_package: "webrogue-aot-lib".to_string(),
+            root_package: root_package.to_string(),
             features: features.iter().map(|s| s.to_string()).collect(),
             target: None,
             variant: Some(variant),

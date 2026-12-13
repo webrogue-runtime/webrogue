@@ -63,6 +63,17 @@ const AOT_GFX_VULKAN: &str = include_str!(concat!(env!("OUT_DIR"), "/aot-gfx-vul
 /// `webrogue-licenses-gen` (see build.rs). Inventories are
 /// cross-platform supersets: they list every platform's system
 /// components and remain valid for any single target.
+const CLI_THIRD_PARTY_LICENSES: &str = include_str!(concat!(env!("OUT_DIR"), "/cli.txt"));
+
+/// Full `THIRD_PARTY_LICENSES.txt` inventory for the Webrogue CLI
+/// binary itself: every Cargo dependency of the CLI (cross-platform
+/// superset) plus the applicable non-Cargo components, generated at
+/// build time by `webrogue-licenses-gen` (see build.rs). Printed by
+/// the `webrogue licenses` command.
+pub fn cli_third_party_licenses() -> &'static str {
+    CLI_THIRD_PARTY_LICENSES
+}
+
 pub fn aot_third_party_licenses(variant: AotVariant) -> &'static str {
     match variant {
         AotVariant::NoGfx => AOT_NOGFX,
@@ -89,5 +100,15 @@ mod tests {
         assert!(!nogfx.contains("\nvirglrenderer + Mesa-derived"));
         assert!(!gfx.contains("\nvirglrenderer + Mesa-derived"));
         assert!(vulkan.contains("\nvirglrenderer + Mesa-derived"));
+    }
+
+    #[test]
+    fn cli_inventory_covers_cargo_dependencies() {
+        let cli = cli_third_party_licenses();
+        assert!(cli.len() > 100_000);
+        assert!(cli.contains("Part A: Cargo dependencies"));
+        // Part of the CLI graph but not of the AOT runtime graph.
+        assert!(cli.contains("\nclap "));
+        assert!(cli.contains("\nBinaryen (via the wasm-opt crate"));
     }
 }
