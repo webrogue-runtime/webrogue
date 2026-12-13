@@ -5,7 +5,25 @@ set -e
 
 
 cd .. # android
+REPO_ROOT="$(pwd)/.."
 . ./setup_sdk.sh
+
+# Ship LICENSE/NOTICE/third-party inventory inside every artifact dir.
+copy_license_files() {
+    local dest="$1"
+    mkdir -p "$dest"
+    cp "$REPO_ROOT/LICENSE" "$REPO_ROOT/NOTICE" "$dest/"
+    if [ ! -f "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" ]; then
+        python3 "$REPO_ROOT/scripts/generate_third_party_licenses.py" \
+            --output "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" \
+            || echo "WARNING: failed to generate THIRD_PARTY_LICENSES.txt" >&2
+    fi
+    if [ -f "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" ]; then
+        cp "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" "$dest/"
+    else
+        echo "WARNING: THIRD_PARTY_LICENSES.txt missing in artifact dir $dest" >&2
+    fi
+}
 # ./runtime/gradlew --no-daemon --project-dir=runtime :runner:assembleRelease
 
 GRADLE_OUT_PATH=../aot_artifacts/android-gradle
@@ -13,6 +31,8 @@ rm -rf $GRADLE_OUT_PATH
 mkdir -p $GRADLE_OUT_PATH
 mkdir -p $GRADLE_OUT_PATH/template
 GRADLE_OUT_PATH="$(realpath $GRADLE_OUT_PATH)"
+copy_license_files "$GRADLE_OUT_PATH"
+copy_license_files "$GRADLE_OUT_PATH/template"
 
 rm -rf ./template/gradle
 cp -r ./runtime/gradle ./template/gradle
@@ -111,5 +131,6 @@ for TARGET in arm64-v8a x86_64; do
         mkdir -p $OUT_PATH
         OUT_PATH="$(realpath $OUT_PATH)"
         cp ./runtime/runner/src/main/jniLibs-$VULKAN_TYPE/$TARGET/libwebrogue.so $OUT_PATH/libwebrogue.so
+        copy_license_files "$OUT_PATH"
     done
 done

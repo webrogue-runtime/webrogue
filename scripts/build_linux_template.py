@@ -70,6 +70,43 @@ def copy_many(patterns: list[str], dest_dir: Path) -> None:
         shutil.copy2(source, dest_dir)
 
 
+LICENSE_FILES = ("LICENSE", "NOTICE")
+
+
+def ensure_third_party_licenses() -> Path | None:
+    """Return the repo-root THIRD_PARTY_LICENSES.txt, generating it if needed."""
+    inventory = REPO_ROOT / "THIRD_PARTY_LICENSES.txt"
+    if inventory.is_file():
+        return inventory
+    script = REPO_ROOT / "scripts" / "generate_third_party_licenses.py"
+    result = subprocess.run(
+        [sys.executable, str(script), "--output", str(inventory)],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        print(
+            f"WARNING: failed to generate THIRD_PARTY_LICENSES.txt:\n{result.stderr}",
+            file=sys.stderr,
+        )
+        return None
+    return inventory
+
+
+def copy_license_files(dest_dir: Path) -> None:
+    """Ship LICENSE/NOTICE/third-party inventory inside every artifact dir."""
+    for name in LICENSE_FILES:
+        shutil.copy2(REPO_ROOT / name, dest_dir)
+    inventory = ensure_third_party_licenses()
+    if inventory is not None:
+        shutil.copy2(inventory, dest_dir / inventory.name)
+    else:
+        print(
+            "WARNING: THIRD_PARTY_LICENSES.txt missing in artifact dir",
+            file=sys.stderr,
+        )
+
+
 def reset_dir(path: Path) -> None:
     """``rm -rf`` then ``mkdir -p``."""
     if path.exists():
@@ -269,12 +306,15 @@ def build(libc: str, arch: str) -> None:
         compile_main.append(f"--gcc-install-dir={gcc_dir}")
     compile_main += ["main.c", "-nostdlib", "-c", "-o", "main.o"]
 
+    copy_license_files(common_out_dir)
+
     try:
         run(compile_main)
 
         for variant, features in FEATURE_SETS:
             out_dir = Path(f"{common_out_dir}-{variant}")
             reset_dir(out_dir)
+            copy_license_files(out_dir)
 
             cargo_flags = [
                 "cargo",

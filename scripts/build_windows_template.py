@@ -2,6 +2,7 @@
 # New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
 
 import os
+import shutil
 import sys
 import subprocess
 # import json
@@ -19,6 +20,18 @@ win_arch = sys.argv[2]
 sdk_dir = os.environ["WindowsSdkDir"]
 sdk_version = os.environ["WindowsSDKVersion"].removesuffix("\\")
 vc_tools_install_dir = os.environ["VCToolsInstallDir"]
+
+# Record the exact MSVC toolset version used: the Microsoft CRT license
+# text shipped with the artifacts (crates/licenses/licenses/microsoft-crt.txt)
+# is written against the Visual Studio 2022 (v143 / 14.x) REDIST list, so
+# the version that was actually used must travel with the artifacts.
+vc_tools_version = os.path.basename(os.path.normpath(vc_tools_install_dir))
+print(f"VCToolsInstallDir={vc_tools_install_dir} (version {vc_tools_version})")
+if not vc_tools_version.startswith("14."):
+    print(
+        "WARNING: MSVC toolset version is not 14.x (Visual Studio 2022/v143); "
+        "the bundled microsoft-crt.txt summary may not match this toolset"
+    )
 
 # virgl doesn't seem to support MSVC
 os.environ["CC"] = "clang-cl"
@@ -43,6 +56,38 @@ subprocess.run(
     cwd=str(repo_dir),
 ).check_returncode()
 
+def ensure_third_party_licenses():
+    """Return the repo-root THIRD_PARTY_LICENSES.txt, generating it if needed."""
+    inventory = os.path.join(repo_dir, "THIRD_PARTY_LICENSES.txt")
+    if os.path.exists(inventory):
+        return inventory
+    result = subprocess.run(
+        [
+            sys.executable,
+            os.path.join(repo_dir, "scripts", "generate_third_party_licenses.py"),
+            "--output",
+            inventory,
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        print(f"WARNING: failed to generate THIRD_PARTY_LICENSES.txt:\n{result.stderr}")
+        return None
+    return inventory
+
+
+def copy_license_files(dest_dir):
+    """Ship LICENSE/NOTICE/third-party inventory inside every artifact dir."""
+    for name in ("LICENSE", "NOTICE"):
+        shutil.copy2(os.path.join(repo_dir, name), dest_dir)
+    inventory = ensure_third_party_licenses()
+    if inventory is not None:
+        shutil.copy2(inventory, dest_dir)
+    else:
+        print("WARNING: THIRD_PARTY_LICENSES.txt missing in artifact dir")
+
+
 def batched(iterable, n):
     l = len(iterable)
     for ndx in range(0, l, n):
@@ -51,6 +96,9 @@ def batched(iterable, n):
 common_out_dir = os.path.join(repo_dir, "aot_artifacts", f"windows-{rust_arch}cpu")
 if not os.path.exists(common_out_dir):
     os.makedirs(common_out_dir)
+with open(os.path.join(common_out_dir, "VCToolsVersion.txt"), "w") as f:
+    f.write(vc_tools_version + "\n")
+copy_license_files(common_out_dir)
 
 feature_sets = [
     ("nogfx", ()),
@@ -62,6 +110,9 @@ for variant, features in feature_sets:
     out_dir = os.path.join(repo_dir, "aot_artifacts", f"windows-{rust_arch}cpu-{variant}")
     if not os.path.exists(out_dir):
         os.makedirs(out_dir)
+    with open(os.path.join(out_dir, "VCToolsVersion.txt"), "w") as f:
+        f.write(vc_tools_version + "\n")
+    copy_license_files(out_dir)
 
     cargo_flags = [
         f"--target={rust_arch}-pc-windows-msvc",

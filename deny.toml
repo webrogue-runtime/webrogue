@@ -1,0 +1,43 @@
+# Run locally:  cargo deny check licenses
+# Generate the redistribution inventory:
+#   python3 scripts/generate_third_party_licenses.py --output THIRD_PARTY_LICENSES.txt
+
+[licenses]
+allow = [
+    # Core permissive licenses used throughout the graph.
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    # Wasmtime/Cranelift forks and Webrogue itself. The LLVM exception
+    # relaxes Apache-2.0 §4(a)/(b)/(d) for code embedded in object form,
+    # which is exactly the AOT static-library distribution model.
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "0BSD",
+    "Unlicense",
+    "CC0-1.0",
+    # BSL-1.0: xxhash-rust (declared license; upstream is permissive).
+    "BSL-1.0",
+    # Unicode-3.0: icu_* / unicode-ident family (permissive Unicode license).
+    "Unicode-3.0",
+    # CDLA-Permissive-2.0: webpki-roots / webpki-root-certs data crates.
+    "CDLA-Permissive-2.0",
+    # MPL-2.0 (weak, file-level copyleft): cssparser, selectors,
+    # cssparser-macros, option-ext, dtoa-short. These are linked
+    # unmodified; MPL obligations for their files are satisfied by the
+    # upstream public source, and the MPL text is reproduced in
+    # THIRD_PARTY_LICENSES.txt. Do NOT add MPL code we modify in-tree
+    # without revisiting this (modifications would trigger MPL source
+    # disclosure for those files).
+    "MPL-2.0",
+]
+
+# r-efi is declared "MIT OR Apache-2.0 OR LGPL-2.1-or-later"; we take the
+# MIT/Apache branch, which cargo-deny accepts via the allowlist above.
+# The LGPL branch is NOT used. Note this Rust-level policy cannot see
+# system C libraries linked at runtime (GTK/glibc on Linux, MSVC CRT/
+# UCRT on Windows); those are handled as non-Cargo components in
+# crates/licenses and THIRD_PARTY_LICENSES.txt (see NOTICE).

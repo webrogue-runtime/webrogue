@@ -1,8 +1,26 @@
 # apple/template
 cd $(dirname $0)
 set -e
+REPO_ROOT="$(pwd)/../.."
 # apple/runtime
 cd ../runtime
+
+# Ship LICENSE/NOTICE/third-party inventory inside every artifact dir.
+copy_license_files() {
+    local dest="$1"
+    mkdir -p "$dest"
+    cp "$REPO_ROOT/LICENSE" "$REPO_ROOT/NOTICE" "$dest/"
+    if [ ! -f "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" ]; then
+        python3 "$REPO_ROOT/scripts/generate_third_party_licenses.py" \
+            --output "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" \
+            || echo "WARNING: failed to generate THIRD_PARTY_LICENSES.txt" >&2
+    fi
+    if [ -f "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" ]; then
+        cp "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" "$dest/"
+    else
+        echo "WARNING: THIRD_PARTY_LICENSES.txt missing in artifact dir $dest" >&2
+    fi
+}
 
 sh setup.command
 
@@ -101,6 +119,8 @@ rm -rf $OUT_PATH
 mkdir -p $OUT_PATH
 mkdir -p $OUT_PATH/template
 OUT_PATH="$(realpath $OUT_PATH)"
+copy_license_files "$OUT_PATH"
+copy_license_files "$OUT_PATH/template"
 
 TARGET_FILES=$(cat template_files.txt)
 
