@@ -42,3 +42,52 @@ const LICENSES: &[(&str, &str)] = &[
 pub fn get_licenses() -> impl Iterator<Item = (&'static str, &'static str)> {
     LICENSES.iter().copied()
 }
+
+/// AOT feature variant a generated application was built with. The
+/// inventories below differ per variant (for example the `nogfx`
+/// inventory contains no virglrenderer/MoltenVK entries).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AotVariant {
+    NoGfx,
+    GfxNoVulkan,
+    GfxVulkan,
+}
+
+const AOT_NOGFX: &str = include_str!(concat!(env!("OUT_DIR"), "/aot-nogfx.txt"));
+const AOT_GFX_NOVULKAN: &str = include_str!(concat!(env!("OUT_DIR"), "/aot-gfx-novulkan.txt"));
+const AOT_GFX_VULKAN: &str = include_str!(concat!(env!("OUT_DIR"), "/aot-gfx-vulkan.txt"));
+
+/// Full `THIRD_PARTY_LICENSES.txt` inventory (all Cargo dependencies
+/// of the AOT runtime plus the applicable non-Cargo components) for
+/// the given AOT variant, generated at build time by
+/// `webrogue-licenses-gen` (see build.rs). Inventories are
+/// cross-platform supersets: they list every platform's system
+/// components and remain valid for any single target.
+pub fn aot_third_party_licenses(variant: AotVariant) -> &'static str {
+    match variant {
+        AotVariant::NoGfx => AOT_NOGFX,
+        AotVariant::GfxNoVulkan => AOT_GFX_NOVULKAN,
+        AotVariant::GfxVulkan => AOT_GFX_VULKAN,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn aot_inventories_differ_per_variant() {
+        let nogfx = aot_third_party_licenses(AotVariant::NoGfx);
+        let gfx = aot_third_party_licenses(AotVariant::GfxNoVulkan);
+        let vulkan = aot_third_party_licenses(AotVariant::GfxVulkan);
+
+        assert!(nogfx.len() > 10_000 && gfx.len() > 10_000 && vulkan.len() > 10_000);
+        assert_ne!(nogfx, gfx);
+        assert_ne!(gfx, vulkan);
+
+        // virglrenderer only enters with the Vulkan variant.
+        assert!(!nogfx.contains("\nvirglrenderer + Mesa-derived"));
+        assert!(!gfx.contains("\nvirglrenderer + Mesa-derived"));
+        assert!(vulkan.contains("\nvirglrenderer + Mesa-derived"));
+    }
+}

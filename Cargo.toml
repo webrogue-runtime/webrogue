@@ -107,6 +107,7 @@ webrogue-wrapp = { path = "crates/wrapp" }
 webrogue-launcher = { path = "crates/launcher" }
 webrogue-launcher-server-openapi = { path = "crates/launcher/server-openapi", default-features = false }
 webrogue-licenses = { path = "crates/licenses" }
+webrogue-licenses-gen = { path = "crates/licenses-gen" }
 webrogue-vfs = { path = "crates/vfs" }
 webrogue-common = { path = "crates/common" }
 webrogue-debugger = { path = "crates/debugger" }

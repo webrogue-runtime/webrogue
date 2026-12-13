@@ -6,4 +6,7 @@ license.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 
+[build-dependencies]
+webrogue-licenses-gen = { workspace = true }
+
 [dependencies]

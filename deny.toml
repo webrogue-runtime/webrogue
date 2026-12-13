@@ -1,6 +1,6 @@
 # Run locally:  cargo deny check licenses
 # Generate the redistribution inventory:
-#   python3 scripts/generate_third_party_licenses.py --output THIRD_PARTY_LICENSES.txt
+#   cargo run -p webrogue-licenses-gen -- --root webrogue --variant cli --output THIRD_PARTY_LICENSES.txt
 
 [licenses]
 allow = [

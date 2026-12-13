@@ -5,20 +5,24 @@ REPO_ROOT="$(pwd)/../.."
 # apple/runtime
 cd ../runtime
 
-# Ship LICENSE/NOTICE/third-party inventory inside every artifact dir.
+# Ship LICENSE/NOTICE plus a per-variant third-party inventory
+# (generated for exactly this artifact variant/target).
+# Usage: copy_license_files <dest> <variant> <features-csv-or-empty> <target-triple>
 copy_license_files() {
-    local dest="$1"
+    local dest="$1" variant="$2" features="$3" target="$4"
     mkdir -p "$dest"
     cp "$REPO_ROOT/LICENSE" "$REPO_ROOT/NOTICE" "$dest/"
-    if [ ! -f "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" ]; then
-        python3 "$REPO_ROOT/scripts/generate_third_party_licenses.py" \
-            --output "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" \
-            || echo "WARNING: failed to generate THIRD_PARTY_LICENSES.txt" >&2
+    local gen_args=(--root webrogue-aot-lib --variant "$variant" --target "$target" --output "$dest/THIRD_PARTY_LICENSES.txt")
+    if [ -n "$features" ]; then
+        gen_args+=(--features "$features")
     fi
-    if [ -f "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" ]; then
-        cp "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" "$dest/"
-    else
-        echo "WARNING: THIRD_PARTY_LICENSES.txt missing in artifact dir $dest" >&2
+    if ! (cd "$REPO_ROOT" && cargo run -q -p webrogue-licenses-gen -- "${gen_args[@]}"); then
+        echo "WARNING: failed to generate THIRD_PARTY_LICENSES.txt for $dest" >&2
+        if [ -f "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" ]; then
+            cp "$REPO_ROOT/THIRD_PARTY_LICENSES.txt" "$dest/"
+        else
+            echo "WARNING: THIRD_PARTY_LICENSES.txt missing in artifact dir $dest" >&2
+        fi
     fi
 }
 
@@ -119,8 +123,9 @@ rm -rf $OUT_PATH
 mkdir -p $OUT_PATH
 mkdir -p $OUT_PATH/template
 OUT_PATH="$(realpath $OUT_PATH)"
-copy_license_files "$OUT_PATH"
-copy_license_files "$OUT_PATH/template"
+# The Xcode template carries both Vulkan and stub libraries -> gfx+vulkan superset.
+copy_license_files "$OUT_PATH" aot-gfx-vulkan gfx,vulkan aarch64-apple-darwin
+copy_license_files "$OUT_PATH/template" aot-gfx-vulkan gfx,vulkan aarch64-apple-darwin
 
 TARGET_FILES=$(cat template_files.txt)
 

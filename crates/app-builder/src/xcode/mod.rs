@@ -210,6 +210,16 @@ WEBROGUE_APPLICATION_VERSION = {}
         }
     }
 
+    // The Xcode template carries both Vulkan and stub libraries (the
+    // selection happens at Xcode build time), so ship the gfx+vulkan
+    // inventory superset in the project directory.
+    crate::write_third_party_licenses(
+        crate::aot_artifacts::GraphicsPresence::Enabled(
+            crate::aot_artifacts::VulkanPresence::Enabled,
+        ),
+        &args.build_dir.join("THIRD_PARTY_LICENSES.txt"),
+    )?;
+
     let new_stamp: types::Stamp = types::Stamp {
         template_id,
         icons: icons_stamp,

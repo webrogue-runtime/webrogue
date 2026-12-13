@@ -69,6 +69,18 @@ pub enum Signing {
     },
 }
 
+/// License file destination for Android outputs: inside the output
+/// directory, or next to the output APK file. Android builds use the
+/// gfx+vulkan inventory (superset; the Gradle template carries both
+/// Vulkan types).
+fn android_third_party_licenses_path(output: &Path) -> PathBuf {
+    if output.is_dir() {
+        output.join("THIRD_PARTY_LICENSES.txt")
+    } else {
+        crate::sibling_third_party_licenses_path(output)
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn build(
     wrapp_path: &Path,
@@ -108,7 +120,13 @@ pub fn build(
             gradle_project_dir.is_none(),
             "--gradle-project-dir cannot be used together with --experimental-no-gradle"
         );
-        return apk::build(wrapp_path, archs, &signing, output, cache);
+        apk::build(wrapp_path, archs, &signing, output, cache)?;
+        return crate::write_third_party_licenses(
+            crate::aot_artifacts::GraphicsPresence::Enabled(
+                crate::aot_artifacts::VulkanPresence::Enabled,
+            ),
+            &android_third_party_licenses_path(output),
+        );
     }
 
     let java_home_env = if let Some(java_home) = java_home {
@@ -154,5 +172,11 @@ pub fn build(
         cache,
     )?;
     drop(lock);
+    crate::write_third_party_licenses(
+        crate::aot_artifacts::GraphicsPresence::Enabled(
+            crate::aot_artifacts::VulkanPresence::Enabled,
+        ),
+        &android_third_party_licenses_path(output),
+    )?;
     Ok(())
 }

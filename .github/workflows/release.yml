@@ -98,7 +98,7 @@ jobs:
 
       - name: Generate third-party license inventory
         run: |
-          python3 scripts/generate_third_party_licenses.py --output THIRD_PARTY_LICENSES.txt
+          cargo run -q -p webrogue-licenses-gen -- --root webrogue --features full,downloadable-artifacts --variant cli --output THIRD_PARTY_LICENSES.txt
           ls -lh LICENSE NOTICE THIRD_PARTY_LICENSES.txt
 
       - name: Append artifacts

@@ -93,6 +93,8 @@ pub fn build(
         GraphicsPresence::Disabled
     };
 
+    let licenses_variant = crate::aot_licenses_variant(&graphics);
+
     let wasm = step("Processing WASM code".to_owned(), || {
         crate::utils::process_wasm(wrapp_file_path)
     })?;
@@ -179,5 +181,11 @@ pub fn build(
 
         anyhow::Ok(())
     })?;
+
+    crate::write_third_party_licenses_for_variant(
+        licenses_variant,
+        &crate::sibling_third_party_licenses_path(output_file_path),
+    )?;
+
     anyhow::Ok(())
 }

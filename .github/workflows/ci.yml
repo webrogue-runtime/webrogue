@@ -279,7 +279,7 @@ jobs:
 
       - name: Verify license inventory generation
         run: |
-          python3 scripts/generate_third_party_licenses.py --output THIRD_PARTY_LICENSES.txt
+          cargo run -q -p webrogue-licenses-gen -- --root webrogue --features full,downloadable-artifacts --variant cli --output THIRD_PARTY_LICENSES.txt
           wc -l THIRD_PARTY_LICENSES.txt
 
   # Additional checks

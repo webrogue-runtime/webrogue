@@ -56,36 +56,34 @@ subprocess.run(
     cwd=str(repo_dir),
 ).check_returncode()
 
-def ensure_third_party_licenses():
-    """Return the repo-root THIRD_PARTY_LICENSES.txt, generating it if needed."""
-    inventory = os.path.join(repo_dir, "THIRD_PARTY_LICENSES.txt")
-    if os.path.exists(inventory):
-        return inventory
-    result = subprocess.run(
-        [
-            sys.executable,
-            os.path.join(repo_dir, "scripts", "generate_third_party_licenses.py"),
-            "--output",
-            inventory,
-        ],
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        print(f"WARNING: failed to generate THIRD_PARTY_LICENSES.txt:\n{result.stderr}")
-        return None
-    return inventory
+def copy_license_files(dest_dir, features, variant_name):
+    """Ship LICENSE/NOTICE plus a per-variant third-party inventory.
 
-
-def copy_license_files(dest_dir):
-    """Ship LICENSE/NOTICE/third-party inventory inside every artifact dir."""
+    The inventory is generated for exactly this artifact variant
+    (root package + features + target), so e.g. the nogfx artifact
+    does not list virglrenderer.
+    """
     for name in ("LICENSE", "NOTICE"):
         shutil.copy2(os.path.join(repo_dir, name), dest_dir)
-    inventory = ensure_third_party_licenses()
-    if inventory is not None:
-        shutil.copy2(inventory, dest_dir)
-    else:
-        print("WARNING: THIRD_PARTY_LICENSES.txt missing in artifact dir")
+    target_triple = f"{rust_arch}-pc-windows-msvc"
+    cmd = [
+        "cargo", "run", "-q", "-p", "webrogue-licenses-gen", "--",
+        "--root", "webrogue-aot-lib",
+        "--target", target_triple,
+        "--variant", variant_name,
+        "--output", os.path.join(dest_dir, "THIRD_PARTY_LICENSES.txt"),
+    ]
+    if features:
+        cmd += ["--features", ",".join(features)]
+    result = subprocess.run(cmd, cwd=repo_dir, capture_output=True, text=True)
+    if result.returncode != 0:
+        print(
+            f"WARNING: failed to generate THIRD_PARTY_LICENSES.txt for "
+            f"{dest_dir}:\n{result.stderr}"
+        )
+        fallback = os.path.join(repo_dir, "THIRD_PARTY_LICENSES.txt")
+        if os.path.exists(fallback):
+            shutil.copy2(fallback, dest_dir)
 
 
 def batched(iterable, n):
@@ -98,7 +96,7 @@ if not os.path.exists(common_out_dir):
     os.makedirs(common_out_dir)
 with open(os.path.join(common_out_dir, "VCToolsVersion.txt"), "w") as f:
     f.write(vc_tools_version + "\n")
-copy_license_files(common_out_dir)
+copy_license_files(common_out_dir, (), "aot-nogfx")
 
 feature_sets = [
     ("nogfx", ()),
@@ -112,7 +110,7 @@ for variant, features in feature_sets:
         os.makedirs(out_dir)
     with open(os.path.join(out_dir, "VCToolsVersion.txt"), "w") as f:
         f.write(vc_tools_version + "\n")
-    copy_license_files(out_dir)
+    copy_license_files(out_dir, features, f"aot-{variant}")
 
     cargo_flags = [
         f"--target={rust_arch}-pc-windows-msvc",

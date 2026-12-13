@@ -100,6 +100,7 @@ pub fn build_linux(
     } else {
         GraphicsPresence::Disabled
     };
+    let licenses_variant = crate::aot_licenses_variant(&graphics);
     let gfx_allowed = config.any_rendering_requirement();
 
     let wasm = step("Processing WASM code".to_owned(), || {
@@ -182,6 +183,11 @@ pub fn build_linux(
 
         anyhow::Ok(())
     })?;
+
+    crate::write_third_party_licenses_for_variant(
+        licenses_variant,
+        &crate::sibling_third_party_licenses_path(output_file_path),
+    )?;
 
     anyhow::Ok(())
 }
