@@ -10,6 +10,7 @@ use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, conf
 use crate::{
     android::Signing,
     aot_artifacts::{AotArtifactType, GraphicsPresence, VulkanPresence, WebGPUPresence},
+    licenses_variant,
     link::link_android,
     utils::copy_dir_recursive,
 };
@@ -27,6 +28,7 @@ pub fn build(
     signing: Signing,
     output: &Path,
     cache: Option<&Path>,
+    license_path: Option<&Path>,
 ) -> anyhow::Result<()> {
     let vfs = VFS::build_from_path(container_path)?;
     let config = vfs.config().clone();
@@ -90,6 +92,11 @@ pub fn build(
             },
         )
     })?;
+
+    std::fs::write(
+        assets_path.join("THIRD_PARTY_LICENSES.txt"),
+        webrogue_licenses::aot_third_party_licenses(licenses_variant(Some(graphics))),
+    )?;
 
     let icons_stamp = icons::build(
         build_dir,
@@ -166,6 +173,13 @@ pub fn build(
     if old_stamp.as_ref() != Some(&new_stamp) {
         write_stamp(new_stamp, build_dir)?;
     }
+
+    crate::write_third_party_licenses_for_variant(
+        licenses_variant(Some(graphics)),
+        license_path,
+        true,
+    )?;
+
     Ok(())
 }
 

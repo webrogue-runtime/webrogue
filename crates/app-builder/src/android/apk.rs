@@ -9,6 +9,7 @@ use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS};
 use crate::{
     android::{AndroidArch, Signing},
     aot_artifacts::{AotArtifactType, GraphicsPresence, VulkanPresence, WebGPUPresence},
+    licenses_variant,
     link::link_android,
 };
 
@@ -18,6 +19,7 @@ pub fn build(
     signing: &Signing,
     output: &Path,
     cache: Option<&Path>,
+    license_path: Option<&Path>,
 ) -> anyhow::Result<()> {
     anyhow::ensure!(
         !archs.is_empty(),
@@ -163,11 +165,22 @@ pub fn build(
                 swrapp: swrapp.into(),
                 libraries,
                 res_files,
+                licenses: webrogue_licenses::aot_third_party_licenses(licenses_variant(Some(
+                    graphics,
+                )))
+                .as_bytes()
+                .to_vec(),
             },
             &key,
             &mut output_file,
         )
     })?;
+
+    crate::write_third_party_licenses_for_variant(
+        licenses_variant(Some(graphics)),
+        license_path,
+        true,
+    )?;
 
     Ok(())
 }

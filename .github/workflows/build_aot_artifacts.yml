@@ -206,7 +206,12 @@ jobs:
           mkdir aot_artifacts_packed
           cd aot_artifacts
           for dir in *
-          do 
+          do
+            # Fail the release if a build script forgot the license files.
+            test -f $dir/LICENSE && test -f $dir/NOTICE && test -f $dir/THIRD_PARTY_LICENSES.txt || {
+              echo "::error::License files are missing in artifact dir $dir"
+              exit 1
+            }
             zip -r ../aot_artifacts_packed/aot-artifact-$dir.zip $dir
           done
 

@@ -1,0 +1,49 @@
+Microsoft Visual C++ Runtime and Universal CRT
+------------------------------------------------
+
+Components: release (non-debug) object code from the Microsoft Visual
+Studio 2022 (MSVC v143, 14.x toolset) static C/C++ runtime libraries
+(libcmt.lib, libcpmt.lib, libvcruntime.lib, oldnames.lib) and the
+Universal CRT library (libucrt.lib from the Windows SDK), statically
+linked into programs/templates produced with that toolset. The exact
+toolset version used for a given build is recorded at build time in
+VCToolsVersion.txt shipped with the Windows AOT artifacts.
+
+Redistribution basis (summary -- the Microsoft license terms that came
+with the Visual Studio copy used to build the artifacts control):
+
+1. Microsoft's "Distributable Code" terms for Visual Studio 2022 permit
+   a licensed Visual Studio user to copy and distribute with their
+   program, unmodified, the files listed in the Visual Studio 2022
+   REDIST list (Distributable Code Files for Microsoft Visual Studio
+   2022), including the Visual C++ Runtime Redistributable package,
+   merge modules and runtime binaries in the VC\redist tree:
+   https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution
+
+2. Static linking the release CRT into an application is a deployment
+   method documented by Microsoft ("Static linking binds the library
+   code into your application"):
+   https://learn.microsoft.com/en-us/cpp/windows/deployment-in-visual-cpp#static-linking
+   Only the release CRT may be redistributed this way; debug CRT
+   binaries and libraries are never redistributable.
+
+3. Conditions include: the runtime files must not be modified; they
+   may be distributed only with programs created using a licensed copy
+   of Visual Studio; and recipients must be bound by terms that protect
+   Microsoft's rights at least as much as the Visual Studio license
+   terms do.
+
+Scope note: Microsoft's published Distributable Code grant covers
+unmodified files on the REDIST list. It contains no express standalone
+grant to redistribute Microsoft .lib files as separate products.
+Webrogue therefore ships CRT code only merged as object code into the
+webrogue_aot_lib.lib template, for the sole purpose of producing
+executables with the same toolset; users should confirm their own
+Visual Studio license covers their use, and Microsoft recommends
+deploying the Visual C++ Redistributable package (central deployment)
+over static linking so runtime fixes can be serviced by Windows Update.
+
+Microsoft, Visual Studio, MSVC and Windows are trademarks of the
+Microsoft group of companies. This summary is not the license; see the
+Microsoft Software License Terms for Visual Studio 2022 and the
+REDIST list linked above for the controlling text.

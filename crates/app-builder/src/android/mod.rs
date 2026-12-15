@@ -83,6 +83,7 @@ pub fn build(
     output: &Path,
     cache: Option<&Path>,
     no_gradle: bool,
+    license_path: Option<&Path>,
 ) -> anyhow::Result<()> {
     let signing = if keystore_path.is_some()
         || store_password.is_some()
@@ -108,7 +109,7 @@ pub fn build(
             gradle_project_dir.is_none(),
             "--gradle-project-dir cannot be used together with --experimental-no-gradle"
         );
-        return apk::build(wrapp_path, archs, &signing, output, cache);
+        return apk::build(wrapp_path, archs, &signing, output, cache, license_path);
     }
 
     let java_home_env = if let Some(java_home) = java_home {
@@ -152,6 +153,7 @@ pub fn build(
         signing,
         output,
         cache,
+        license_path,
     )?;
     drop(lock);
     Ok(())

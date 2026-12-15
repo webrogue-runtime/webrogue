@@ -30,3 +30,10 @@ Visit [Webrogue repo](https://github.com/webrogue-runtime/webrogue) on GitHub.
 
 Webrogue extension for VSCode can be found [here](https://marketplace.visualstudio.com/items?itemName=webrogue.webrogue-vscode).
 Alternatively you can download [Webrogue CLI utility](https://github.com/webrogue-runtime/webrogue) and [Webrogue SDK](https://github.com/webrogue-runtime/webrogue-sdk) releases from GitHub.
+
+## Licensing
+
+Webrogue itself is licensed under Apache-2.0 WITH LLVM-exception (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
+Release archives and AOT artifacts include a generated `THIRD_PARTY_LICENSES.txt` inventory;
+run `webrogue licenses` for the embedded summary. See [docs/licensing.md](docs/licensing.md)
+for per-artifact third-party components and linking modes.

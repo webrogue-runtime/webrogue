@@ -86,14 +86,32 @@ jobs:
           name: CLI-windows-aarch64-raw
           path: webrogue-cli-windows-aarch64
 
+      - name: Submodules (for license inventory)
+        run: |
+          git submodule update --init --single-branch --depth=1 external/virglrenderer external/wasmtime external/zstd-rs
+          git -C external/zstd-rs/ submodule update --init zstd-safe/zstd-sys/zstd
+
+      - name: Install Rust (for cargo metadata)
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Generate third-party license inventory
+        run: |
+          cargo run -q -p webrogue-licenses-gen -- --root webrogue --features full,downloadable-artifacts --variant cli --output THIRD_PARTY_LICENSES.txt
+          ls -lh LICENSE NOTICE THIRD_PARTY_LICENSES.txt
+
       - name: Append artifacts
         run: |
           for dir in webrogue-cli-linux-glibc-x86_64 webrogue-cli-linux-glibc-aarch64 webrogue-cli-linux-musl-x86_64 webrogue-cli-linux-musl-aarch64 webrogue-cli-macos-arm64 webrogue-cli-macos-x86_64
           do
             chmod +x $dir/webrogue
+            cp LICENSE NOTICE THIRD_PARTY_LICENSES.txt $dir/
             tar czf $dir.tar.gz -C $dir/ .
           done
 
+          cp LICENSE NOTICE THIRD_PARTY_LICENSES.txt webrogue-cli-windows-x86_64/
+          cp LICENSE NOTICE THIRD_PARTY_LICENSES.txt webrogue-cli-windows-aarch64/
           (cd webrogue-cli-windows-x86_64 && zip -r ../webrogue-cli-windows-x86_64.zip .)
           (cd webrogue-cli-windows-aarch64 && zip -r ../webrogue-cli-windows-aarch64.zip .)
 

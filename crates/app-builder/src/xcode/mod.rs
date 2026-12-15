@@ -7,7 +7,11 @@ use webrogue_vfs::{
     ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, config::SoftRequirement,
 };
 
-use crate::{aot_artifacts::AotArtifactType, utils::copy_dir_recursive};
+use crate::{
+    aot_artifacts::{AotArtifactType, GraphicsPresence, VulkanPresence, WebGPUPresence},
+    licenses_variant,
+    utils::copy_dir_recursive,
+};
 
 mod build;
 mod icons;
@@ -37,6 +41,7 @@ pub struct XcodeArgs {
     pub wrapp_path: PathBuf,
     pub build_dir: PathBuf,
     pub cache: Option<PathBuf>,
+    pub license_path: Option<PathBuf>,
 }
 
 const NO_VULKAN_ON_SIM_ERROR: &str = "Vulkan is currently unsupported on iOS Simulator";
@@ -139,6 +144,32 @@ WEBROGUE_APPLICATION_VERSION = {}
     let wasm = step("Processing WASM code".to_owned(), || {
         crate::utils::process_wasm(&args.wrapp_path)
     })?;
+
+    let any_vulkan_needed = wrapp_config
+        .vulkan_rendering_requirement()
+        .to_bool_option()
+        .unwrap_or(true);
+
+    let webgpu_needed = wrapp_config.webgpu_rendering_requirement().to_bool();
+
+    let graphics = GraphicsPresence {
+        vulkan: if any_vulkan_needed {
+            VulkanPresence::Enabled
+        } else {
+            VulkanPresence::Disabled
+        },
+        webgpu: if webgpu_needed {
+            WebGPUPresence::Enabled
+        } else {
+            WebGPUPresence::Disabled
+        },
+    };
+
+    std::fs::write(
+        args.build_dir.join("THIRD_PARTY_LICENSES.txt"),
+        webrogue_licenses::aot_third_party_licenses(licenses_variant(Some(graphics))),
+    )?;
+
     match command {
         XcodeCommands::Macos { config } => {
             object::compile(
@@ -209,6 +240,12 @@ WEBROGUE_APPLICATION_VERSION = {}
             ));
         }
     }
+
+    crate::write_third_party_licenses_for_variant(
+        licenses_variant(Some(graphics)),
+        args.license_path.as_deref(),
+        true,
+    )?;
 
     let new_stamp: types::Stamp = types::Stamp {
         template_id,

@@ -13,6 +13,7 @@ use crate::{
     aot_artifacts::{
         AotArtifactType, GraphicsPresence, LinuxArchLibC, VulkanPresence, WebGPUPresence,
     },
+    licenses_variant,
     link::{link_linux_glibc, link_linux_musl},
 };
 
@@ -82,6 +83,7 @@ pub fn build_linux(
     libc: LibC,
     arch: LinuxArch,
     cache: Option<&Path>,
+    license_path: Option<&Path>,
 ) -> anyhow::Result<()> {
     let vfs = VFS::build_from_path(wrapp_file_path)?;
 
@@ -107,6 +109,7 @@ pub fn build_linux(
     } else {
         None
     };
+    let licenses_variant = licenses_variant(graphics);
     let gfx_allowed = config.any_rendering_requirement();
 
     let wasm = step("Processing WASM code".to_owned(), || {
@@ -189,6 +192,8 @@ pub fn build_linux(
 
         anyhow::Ok(())
     })?;
+
+    crate::write_third_party_licenses_for_variant(licenses_variant, license_path, false)?;
 
     anyhow::Ok(())
 }

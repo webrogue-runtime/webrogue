@@ -51,6 +51,9 @@ pub struct ApkContents {
     pub libraries: Vec<Library>,
     /// Icon resources.
     pub res_files: Vec<ResFile>,
+    /// Third-party license inventory, embedded as
+    /// `assets/THIRD_PARTY_LICENSES.txt` when present.
+    pub licenses: Vec<u8>,
 }
 
 const APP_METADATA: &[u8] = b"appMetadataVersion=1.1\nandroidGradlePluginVersion=9.4.1\n";
@@ -117,6 +120,7 @@ fn gradle_like_entries(
         swrapp,
         libraries,
         res_files,
+        licenses,
     } = contents;
 
     let resources = gradle_like_resources(config, &res_files);
@@ -157,6 +161,18 @@ fn gradle_like_entries(
     entries.push(
         zip::Entry::new("assets/aot.swrapp", swrapp, zip::Method::Stored, 4).modified(timestamp),
     );
+
+    entries.push(
+        zip::Entry::new(
+            "assets/THIRD_PARTY_LICENSES.txt",
+            licenses,
+            zip::Method::Deflated,
+            1,
+        )
+        .modified(timestamp)
+        .compression_level(9),
+    );
+
     entries.push(
         zip::Entry::new("AndroidManifest.xml", manifest, zip::Method::Deflated, 1)
             .modified(timestamp)

@@ -1,0 +1,12 @@
+[package]
+name = "webrogue-licenses-gen"
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Generate per-component THIRD_PARTY_LICENSES.txt inventories from the Cargo graph"
+
+[dependencies]
+serde_json.workspace = true
+anyhow.workspace = true
