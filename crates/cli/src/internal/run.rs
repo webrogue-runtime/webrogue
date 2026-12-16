@@ -7,6 +7,8 @@ use clap::Args;
 #[cfg(feature = "internal-run")]
 use webrogue_gfx::{AbstractSystem, Window};
 use webrogue_gfx::{AbstractWindow, EventSink, SurfaceKind, System};
+use webrogue_vfs::MAIN_WASM_VFS_PATH;
+use webrogue_wasm_processing::validate;
 
 #[derive(Args, Debug)]
 pub struct InternalRunCommand {
@@ -39,7 +41,18 @@ impl InternalRunCommand {
             height: self.window_height,
             last_frame: last_frame.clone(),
         }));
-        let runtime = webrogue_wasmtime::Runtime::new(vfs, &self.persistent_dir).use_gfx(system);
+        let wasm = vfs
+            .read_as_vec(MAIN_WASM_VFS_PATH)
+            .map_err(|_| anyhow::anyhow!("WASM code is missing"))?;
+
+        let graphics_requirements = validate(
+            &wasm,
+            vfs.config().vulkan_rendering_requirement().to_bool_option(),
+            true,
+        )?;
+        let runtime =
+            webrogue_wasmtime::Runtime::new(vfs, &self.persistent_dir, graphics_requirements)
+                .use_gfx(system);
         let mut runtime = runtime.jit();
         // Like the public CLI runner, let traps terminate this child process directly.
         unsafe {

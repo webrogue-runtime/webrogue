@@ -15,7 +15,7 @@ use webrogue_common::split_path;
 use webrogue_hub_client::debug_messages::{
     DebugCommand, DebugRequestBody, DebugResponseBody, LaunchResponse, ListFilesResponse,
 };
-use webrogue_vfs::VFS;
+use webrogue_vfs::{MAIN_WASM_VFS_PATH, VFS};
 use webrtc::data_channel::DataChannel;
 
 use crate::webrtc_packet_sender::WebRTCPacketSender;
@@ -48,9 +48,19 @@ impl DebugRunnerConfig {
 
         let task = tokio::task::spawn(async move {
             let config = vfs.config();
+            let wasm = vfs
+                .read_as_vec(MAIN_WASM_VFS_PATH)
+                .map_err(|_| anyhow::anyhow!("WASM code is missing"))?;
+            let graphics_requirements = webrogue_wasm_processing::validate(
+                &wasm,
+                config.vulkan_rendering_requirement().to_bool_option(),
+                webrogue_gfx::IS_VULKAN_ENABLED,
+            )?;
+
             let persistent_path = webrogue_common::wrapp_persistent_dir_path(&storage, &config.id);
             let runtime =
-                webrogue_wasmtime::Runtime::new(vfs, &persistent_path).use_gfx(gfx_system);
+                webrogue_wasmtime::Runtime::new(vfs, &persistent_path, graphics_requirements)
+                    .use_gfx(gfx_system);
             let mut runtime = runtime.jit();
             runtime.jit_profile(webrogue_wasmtime::JitProfile::Debug);
             runtime.debug_connection_factory(

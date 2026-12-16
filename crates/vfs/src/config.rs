@@ -104,28 +104,6 @@ impl Config {
             .unwrap_or(SoftRequirement::Disabled)
     }
 
-    pub fn software_rendering_requirement(&self) -> HardRequirement {
-        self.graphics_api
-            .as_ref()
-            .and_then(|graphics_api| graphics_api.software.clone())
-            .unwrap_or(HardRequirement::Disabled)
-    }
-
-    pub fn webgpu_rendering_requirement(&self) -> HardRequirement {
-        self.graphics_api
-            .as_ref()
-            .and_then(|graphics_api| graphics_api.webgpu.clone())
-            .unwrap_or(HardRequirement::Disabled)
-    }
-
-    pub fn any_rendering_requirement(&self) -> bool {
-        self.vulkan_rendering_requirement()
-            .to_bool_option()
-            .unwrap_or(false)
-            || self.software_rendering_requirement().to_bool()
-            || self.webgpu_rendering_requirement().to_bool()
-    }
-
     pub fn light_icon(&self) -> Option<ColoredIcon> {
         self.icons.as_ref()?.light.clone()
     }
@@ -252,17 +230,10 @@ where
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
 pub struct GraphicsApiConfig {
     #[schemars(
-        title = "Enablement of Software rendering API",
-        description = "Software rendering (a.k.a framebuffer or blitting) is a way to just display an array of pixels stored directly in memory. This is the simplest and the most widely supported way to present something as it may bypass GPU entirely, but performance is expected to be low."
-    )]
-    pub software: Option<HardRequirement>,
-    #[schemars(
         title = "Enablement of Vulkan API",
         description = "These value determines weather your applications is able to use Vulkan, and weather it depends on it. Some platforms like Web browsers, old/virtualized Windows machines and iOS simulators may not support Vulkan, so your application will fail early if Vulkan is required but unsupported. On the other hand, disabling Vulkan entirely can strip away VirGLRenderer library and save some size of final application."
     )]
     pub vulkan: Option<SoftRequirement>,
-    #[schemars(title = "Enablement of WebGPU API")]
-    pub webgpu: Option<HardRequirement>,
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
@@ -281,23 +252,6 @@ impl SoftRequirement {
             SoftRequirement::Disabled => Some(false),
             SoftRequirement::Optional => None,
             SoftRequirement::Required => Some(true),
-        }
-    }
-}
-
-#[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
-pub enum HardRequirement {
-    #[serde(rename = "disabled")]
-    Disabled,
-    #[serde(rename = "required")]
-    Required,
-}
-
-impl HardRequirement {
-    pub fn to_bool(&self) -> bool {
-        match self {
-            HardRequirement::Disabled => false,
-            HardRequirement::Required => true,
         }
     }
 }

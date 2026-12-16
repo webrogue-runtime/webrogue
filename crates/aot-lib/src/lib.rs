@@ -29,7 +29,7 @@ extern "C" fn webrogue_aot_windows() {
 
         let persistent_path = webrogue_common::aot_persistent_dir_path(None, &config.id);
 
-        run(vfs, config, persistent_path)?;
+        run(vfs, persistent_path)?;
 
         anyhow::Ok(())
     })();
@@ -85,7 +85,7 @@ extern "C" fn webrogue_aot_linux() {
 
         let persistent_path = webrogue_common::aot_persistent_dir_path(None, &config.id);
 
-        run(vfs, config, persistent_path)?;
+        run(vfs, persistent_path)?;
 
         Ok(())
     }();
@@ -96,39 +96,37 @@ extern "C" fn webrogue_aot_linux() {
 }
 
 #[cfg(any(target_os = "linux", windows))]
-fn run(
-    vfs: webrogue_vfs::VFS,
-    config: webrogue_vfs::config::Config,
-    persistent_path: std::path::PathBuf,
-) -> Result<(), anyhow::Error> {
-    if config.any_rendering_requirement() {
-        #[cfg(feature = "gfx")]
-        webrogue_gfx_winit::SimpleWinitBuilder::with_default_event_loop()?
-            .with_window_icons(webrogue_gfx_winit::WindowIcons {
-                light: vfs.get_window_icon(false),
-                dark: vfs.get_window_icon(true),
-            })
-            .run(
-                move |gfx_system| {
-                    webrogue_wasmtime::block_on_default_executor(
-                        webrogue_wasmtime::Runtime::new(vfs, &persistent_path)
-                            .use_gfx(gfx_system)
-                            .aot()
-                            .run(),
-                    )
-                },
-                config.vulkan_rendering_requirement().to_bool_option(),
-            )??;
+fn run(vfs: webrogue_vfs::VFS, persistent_path: std::path::PathBuf) -> Result<(), anyhow::Error> {
+    let graphics_requirements = webrogue_common::GraphicsRequirements {
+        gfx: cfg!(feature = "gfx"),
+        webgpu: cfg!(feature = "webgpu"),
+        vulkan: cfg!(feature = "vulkan"),
+        software_rendering: cfg!(feature = "gfx"),
+    };
+    #[cfg(feature = "gfx")]
+    webrogue_gfx_winit::SimpleWinitBuilder::with_default_event_loop()?
+        .with_window_icons(webrogue_gfx_winit::WindowIcons {
+            light: vfs.get_window_icon(false),
+            dark: vfs.get_window_icon(true),
+        })
+        .run(
+            move |gfx_system| {
+                webrogue_wasmtime::block_on_default_executor(
+                    webrogue_wasmtime::Runtime::new(vfs, &persistent_path, graphics_requirements)
+                        .use_gfx(gfx_system)
+                        .aot()
+                        .run(),
+                )
+            },
+            config.vulkan_rendering_requirement().to_bool_option(),
+        )??;
 
-        #[cfg(not(feature = "gfx"))]
-        unreachable!("Rendering is requested in config but disabled at compile time")
-    } else {
-        webrogue_wasmtime::block_on_default_executor(
-            webrogue_wasmtime::Runtime::new(vfs, &persistent_path)
-                .aot()
-                .run(),
-        )?;
-    }
+    #[cfg(not(feature = "gfx"))]
+    webrogue_wasmtime::block_on_default_executor(
+        webrogue_wasmtime::Runtime::new(vfs, &persistent_path, graphics_requirements)
+            .aot()
+            .run(),
+    )?;
 
     Ok(())
 }

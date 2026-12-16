@@ -8,9 +8,10 @@ use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS};
 
 use crate::{
     android::{AndroidArch, Signing},
-    aot_artifacts::{AotArtifactType, GraphicsPresence, VulkanPresence, WebGPUPresence},
+    aot_artifacts::AotArtifactType,
     licenses_variant,
     link::link_android,
+    utils::process_wasm,
 };
 
 pub fn build(
@@ -29,23 +30,9 @@ pub fn build(
     let vfs = VFS::build_from_path(wrapp_path)?;
     let config = vfs.config().clone();
 
-    let graphics = GraphicsPresence {
-        vulkan: if config
-            .vulkan_rendering_requirement()
-            .to_bool_option()
-            .unwrap_or(true)
-        {
-            VulkanPresence::Enabled
-        } else {
-            VulkanPresence::Disabled
-        },
-        webgpu: if config.webgpu_rendering_requirement().to_bool() {
-            WebGPUPresence::Enabled
-        } else {
-            WebGPUPresence::Disabled
-        },
-    };
-    let gfx_allowed = config.any_rendering_requirement();
+    let (wasm, graphics_requirements) = step("Processing WASM code".to_owned(), || {
+        process_wasm(&vfs, true)
+    })?;
 
     let debug = matches!(signing, Signing::Debug);
     let mut package = config.android_app_id();
@@ -84,13 +71,10 @@ pub fn build(
         deflated: true,
     });
 
-    let wasm = step("Processing WASM code".to_owned(), || {
-        crate::utils::process_wasm(wrapp_path)
-    })?;
-
     let mut libraries = Vec::new();
     for arch in archs {
-        let artifacts_dir = AotArtifactType::Android(*arch, graphics).dir_path()?;
+        let artifacts_dir =
+            AotArtifactType::Android(*arch, graphics_requirements.into()).dir_path()?;
 
         let object_file = step(format!("Compiling AOT object for {}", arch.abi()), || {
             compile_wrapp_to_object(
@@ -99,7 +83,6 @@ pub fn build(
                 cache.map(AsRef::as_ref),
                 true,
                 AotSymbol::Guest,
-                gfx_allowed,
             )
         })?;
 
@@ -166,7 +149,7 @@ pub fn build(
                 libraries,
                 res_files,
                 licenses: webrogue_licenses::aot_third_party_licenses(licenses_variant(Some(
-                    graphics,
+                    graphics_requirements.into(),
                 )))
                 .as_bytes()
                 .to_vec(),
@@ -177,7 +160,7 @@ pub fn build(
     })?;
 
     crate::write_third_party_licenses_for_variant(
-        licenses_variant(Some(graphics)),
+        licenses_variant(Some(graphics_requirements.into())),
         license_path,
         true,
     )?;

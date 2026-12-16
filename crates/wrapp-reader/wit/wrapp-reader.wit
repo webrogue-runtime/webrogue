@@ -16,14 +16,15 @@ interface types {
 		android-light-background-data-url: string,
 		android-dark-icon-data-url: string,
 		android-dark-background-data-url: string,
-		vulkan-rendering-requirement: requirement,
-		software-rendering-requirement: requirement,
 		android-app-id: string,
 		android-version-code: u32,
+		wasm-analyze: result<wasm-analyze-output, string>
 	}
-	variant analyze-output-result {
-		success(analyze-output),
-		error(string),
+	record wasm-analyze-output {
+		vulkan-rendering-requirement: requirement,
+		any-rendering-requirement: requirement,
+		software-rendering-requirement: requirement,
+		webgpu-rendering-requirement: requirement,
 	}
 	variant requirement {
 		disabled,
@@ -32,9 +33,9 @@ interface types {
 	}
 }
 world wrapp-reader {
-	use types.{ analyze-input, analyze-output-result };
+	use types.{ analyze-input, analyze-output };
 
 	import log: func(msg: string);
 
-	export analyze: func(i: analyze-input) -> analyze-output-result;
+	export analyze: func(i: analyze-input) -> result<analyze-output, string>;
 }

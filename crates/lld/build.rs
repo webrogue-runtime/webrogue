@@ -63,7 +63,6 @@ fn main() {
         None,
         false,
         AotSymbol::Lld,
-        false,
     )
     .unwrap();
     std::fs::write(&object_path, object_file).unwrap();

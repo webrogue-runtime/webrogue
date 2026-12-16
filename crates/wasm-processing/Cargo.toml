@@ -11,7 +11,8 @@ wasm-opt = ["dep:wasm-encoder", "dep:wasmparser"]
 
 [dependencies]
 anyhow = { workspace = true }
-wac-graph = { workspace = true}
+wac-graph = { workspace = true }
+webrogue-common = { workspace = true }
 
 wasm-encoder = { workspace = true, optional = true }
 wasmparser = { workspace = true, optional = true }

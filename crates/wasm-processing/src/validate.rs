@@ -2,8 +2,13 @@ use std::collections::BTreeSet;
 
 use anyhow::Context as _;
 use wac_graph::{CompositionGraph, types::Package};
+use webrogue_common::GraphicsRequirements;
 
-pub fn validate(component_bytes: &[u8], gfx_allowed: bool) -> anyhow::Result<()> {
+pub fn validate(
+    component_bytes: &[u8],
+    vulkan_config_requirement: Option<bool>,
+    vulkan_supported: bool,
+) -> anyhow::Result<GraphicsRequirements> {
     let mut graph = CompositionGraph::new();
 
     let component_pkg = Package::from_bytes("component", None, component_bytes, graph.types_mut())
@@ -13,65 +18,51 @@ pub fn validate(component_bytes: &[u8], gfx_allowed: bool) -> anyhow::Result<()>
     let mut imports = graph.types()[graph[component].ty()]
         .imports
         .keys()
+        .map(|e| e.as_str())
         .collect::<BTreeSet<_>>();
 
-    {
-        let common_packages = ["webrogue:vfs/vfs"];
-
-        for gfx_package in common_packages {
-            imports.remove(&gfx_package.to_string());
-        }
-    }
-    {
-        let wasi_packages = [
-            "wasi:cli/environment@0.3.0",
-            "wasi:cli/exit@0.3.0",
-            "wasi:cli/stderr@0.3.0",
-            "wasi:cli/stdin@0.3.0",
-            "wasi:cli/stdout@0.3.0",
-            "wasi:cli/terminal-input@0.3.0",
-            "wasi:cli/terminal-output@0.3.0",
-            "wasi:cli/terminal-stderr@0.3.0",
-            "wasi:cli/terminal-stdin@0.3.0",
-            "wasi:cli/terminal-stdout@0.3.0",
-            "wasi:cli/types@0.3.0",
-            "wasi:clocks/monotonic-clock@0.3.0",
-            "wasi:clocks/system-clock@0.3.0",
-            "wasi:clocks/types@0.3.0",
-            "wasi:filesystem/preopens@0.3.0",
-            "wasi:filesystem/types@0.3.0",
-            "wasi:random/random@0.3.0",
-        ];
-
-        for wasi_package in wasi_packages {
-            imports.remove(&wasi_package.to_string());
-        }
+    for package in [
+        "wasi:cli/environment@0.3.0",
+        "wasi:cli/exit@0.3.0",
+        "wasi:cli/stderr@0.3.0",
+        "wasi:cli/stdin@0.3.0",
+        "wasi:cli/stdout@0.3.0",
+        "wasi:cli/terminal-input@0.3.0",
+        "wasi:cli/terminal-output@0.3.0",
+        "wasi:cli/terminal-stderr@0.3.0",
+        "wasi:cli/terminal-stdin@0.3.0",
+        "wasi:cli/terminal-stdout@0.3.0",
+        "wasi:cli/types@0.3.0",
+        "wasi:clocks/monotonic-clock@0.3.0",
+        "wasi:clocks/system-clock@0.3.0",
+        "wasi:clocks/types@0.3.0",
+        "wasi:filesystem/preopens@0.3.0",
+        "wasi:filesystem/types@0.3.0",
+        "wasi:random/random@0.3.0",
+        "webrogue:vfs/vfs",
+    ] {
+        imports.remove(package);
     }
 
-    {
-        let gfx_packages = [
-            "webrogue:gfx/windowing",
-            "webrogue:gfx/cpu-rendering",
-            "webrogue:gfx/vulkan",
-            "wasi:webgpu/webgpu@0.3.0-rc.2",
-        ];
+    let mut gfx_imported = false;
+    let mut webgpu_imported = false;
+    let mut vulkan_imported = false;
+    let mut software_rendering_imported = false;
 
-        if gfx_allowed {
-            for gfx_package in gfx_packages {
-                imports.remove(&gfx_package.to_string());
-            }
-        } else {
-            let found_imports = imports
-                .iter()
-                .filter(|import| gfx_packages.contains(&import.as_str()))
-                .collect::<Vec<_>>();
-
-            anyhow::ensure!(
-                found_imports.is_empty(),
-                "WASM code has graphics-related imports but graphics APIs are disabled. Adjust `graphics_api` object in your webrogue.json. Restricted imports: {:?}",
-                found_imports
-            )
-        }
+    if imports.remove("webrogue:gfx/windowing") {
+        gfx_imported = true;
+    }
+    if imports.remove("webrogue:gfx/cpu-rendering") {
+        gfx_imported = true;
+        software_rendering_imported = true;
+    }
+    if imports.remove("webrogue:gfx/vulkan") {
+        gfx_imported = true;
+        vulkan_imported = true;
+    }
+    if imports.remove("wasi:webgpu/webgpu@0.3.0-rc.2") {
+        gfx_imported = true;
+        webgpu_imported = true;
     }
 
     anyhow::ensure!(
@@ -80,5 +71,24 @@ pub fn validate(component_bytes: &[u8], gfx_allowed: bool) -> anyhow::Result<()>
         imports
     );
 
-    Ok(())
+    let mut vulkan_requirement = vulkan_config_requirement;
+
+    if !vulkan_imported {
+        // TODO report to user if vulkan_requirement == Some(true)
+        vulkan_requirement = Some(false)
+    }
+
+    let vulkan_requirement = vulkan_requirement.unwrap_or(vulkan_supported);
+
+    anyhow::ensure!(
+        vulkan_supported || !vulkan_requirement,
+        "Vulkan is required but unsupported"
+    );
+
+    Ok(GraphicsRequirements {
+        gfx: gfx_imported,
+        webgpu: webgpu_imported,
+        vulkan: vulkan_requirement,
+        software_rendering: software_rendering_imported,
+    })
 }
