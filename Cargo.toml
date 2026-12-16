@@ -63,6 +63,7 @@ webrogue-vfs = { workspace = true, features = ["archive"] }
 version = "0.3.1"
 authors = ["Artem Borovik"]
 license = "Apache-2.0 WITH LLVM-exception"
+repository = "https://github.com/webrogue-runtime/webrogue"
 edition = "2024"
 rust-version = "1.99"
 
@@ -78,6 +79,10 @@ members = [
   "apple/runtime/macos/rust", 
 
   "web",
+
+  # Remove once wasi-gfx-runtime supports Wasmtime 52
+  "external/wasi-gfx-runtime/crates/shared",
+  "external/wasi-gfx-runtime/crates/wasi-webgpu-wasmtime",
 ]
 exclude = [
   "vfs-adapter",
@@ -122,6 +127,7 @@ wasmtime-internal-debugger = { path = "external/wasmtime/crates/debugger", defau
 wasmtime-internal-gdbstub-component-artifact = { path = "external/wasmtime/crates/gdbstub-component/artifact" }
 
 # wasi-gfx-related crates
+shared = { path = "external/wasi-gfx-runtime/crates/shared", package = "wasi-gfx-runtime-shared" }
 wasi-webgpu-wasmtime = { path = "external/wasi-gfx-runtime/crates/wasi-webgpu-wasmtime" }
 wgpu-core = "30"
 wgpu-types = "30"
@@ -177,6 +183,7 @@ tokio-tungstenite = { version = "0.30" }
 futures-util = { version = "0.3" }
 blake3 = { version = "1" }
 async-trait = { version = "0.1.89" }
+async-broadcast = "0.7"
 rand = { version = "0.10", default-features = false }
 softbuffer = "0.4.8"
 ico = "0.6.0"
