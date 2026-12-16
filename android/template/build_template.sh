@@ -1,5 +1,5 @@
 cd $(dirname $0) # android/template
-set -e
+set -ex
 
 # sh ../runtime/build_native_code.sh aot
 
@@ -138,7 +138,7 @@ for TARGET in arm64-v8a x86_64; do
             rm -rf $OUT_PATH
             mkdir -p $OUT_PATH
             OUT_PATH="$(realpath $OUT_PATH)"
-            cp ./runtime/runner/src/main/jniLibs-$VULKAN_TYPE/$TARGET/libwebrogue.so $OUT_PATH/libwebrogue.so
+            cp ./runtime/runner/src/main/jniLibs-$VULKAN_TYPE-$WEBGPU_TYPE/$TARGET/libwebrogue.so $OUT_PATH/libwebrogue.so
             LIC_FEATURES=gfx
             case "$VULKAN_TYPE" in
                 novulkan) ;;
