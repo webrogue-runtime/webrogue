@@ -37,8 +37,8 @@ mkdir -p $GRADLE_OUT_PATH
 mkdir -p $GRADLE_OUT_PATH/template
 GRADLE_OUT_PATH="$(realpath $GRADLE_OUT_PATH)"
 # The Gradle template carries both Vulkan types -> gfx+vulkan superset.
-copy_license_files "$GRADLE_OUT_PATH" aot-gfx-vulkan gfx,vulkan aarch64-linux-android
-copy_license_files "$GRADLE_OUT_PATH/template" aot-gfx-vulkan gfx,vulkan aarch64-linux-android
+copy_license_files "$GRADLE_OUT_PATH" aot-gfx-vulkan-webgpu gfx,vulkan,webgpu aarch64-linux-android
+copy_license_files "$GRADLE_OUT_PATH/template" aot-gfx-vulkan-webgpu gfx,vulkan,webgpu aarch64-linux-android
 
 rm -rf ./template/gradle
 cp -r ./runtime/gradle ./template/gradle
