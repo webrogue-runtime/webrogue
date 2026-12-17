@@ -101,7 +101,7 @@ impl Config {
         self.graphics_api
             .as_ref()
             .and_then(|graphics_api| graphics_api.vulkan.clone())
-            .unwrap_or(SoftRequirement::Disabled)
+            .unwrap_or(SoftRequirement::Required)
     }
 
     pub fn light_icon(&self) -> Option<ColoredIcon> {

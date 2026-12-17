@@ -3,7 +3,7 @@ use clap::Args;
 use std::{path::PathBuf, thread, time::Duration};
 use webrogue_common::GraphicsRequirements;
 use webrogue_vfs::{MAIN_WASM_VFS_PATH, VFS};
-use webrogue_wasm_processing::validate;
+use webrogue_wasm_processing::analyze;
 
 #[derive(Args, Debug, Clone)]
 pub struct RunCommand {
@@ -45,7 +45,7 @@ impl RunCommand {
             .read_as_vec(MAIN_WASM_VFS_PATH)
             .map_err(|_| anyhow::anyhow!("WASM code is missing"))?;
 
-        let graphics_requirements = validate(
+        let graphics_requirements = analyze(
             &wasm,
             config.vulkan_rendering_requirement().to_bool_option(),
             true,

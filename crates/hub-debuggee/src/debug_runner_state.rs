@@ -51,7 +51,7 @@ impl DebugRunnerConfig {
             let wasm = vfs
                 .read_as_vec(MAIN_WASM_VFS_PATH)
                 .map_err(|_| anyhow::anyhow!("WASM code is missing"))?;
-            let graphics_requirements = webrogue_wasm_processing::validate(
+            let graphics_requirements = webrogue_wasm_processing::analyze(
                 &wasm,
                 config.vulkan_rendering_requirement().to_bool_option(),
                 webrogue_gfx::IS_VULKAN_ENABLED,

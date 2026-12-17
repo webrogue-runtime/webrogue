@@ -9,11 +9,7 @@ use webrogue_cli_goodies::step;
 use webrogue_object_compiler::{AotSymbol, Target, compile_wrapp_to_object};
 use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive};
 
-use crate::{
-    aot_artifacts::{AotArtifactType, GraphicsPresence, VulkanPresence, WebGPUPresence},
-    licenses_variant,
-    link::link_windows_msvc,
-};
+use crate::{aot_artifacts::AotArtifactType, licenses_variant, link::link_windows_msvc};
 
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
 pub enum WindowsArch {

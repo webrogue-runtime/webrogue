@@ -8,7 +8,7 @@ use std::{
 
 use webrogue_common::GraphicsRequirements;
 use webrogue_vfs::VFS;
-use webrogue_wasm_processing::validate;
+use webrogue_wasm_processing::analyze;
 
 pub fn copy_dir_recursive(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> std::io::Result<()> {
     std::fs::create_dir_all(&dst)?;
@@ -90,7 +90,7 @@ pub fn process_wasm(
 
     let component = webrogue_wasm_processing::compose(component)?;
 
-    let graphics_requirements = validate(
+    let graphics_requirements = analyze(
         &component,
         vfs.config().vulkan_rendering_requirement().to_bool_option(),
         vulkan_supported,

@@ -4,7 +4,7 @@ use anyhow::Context as _;
 use wac_graph::{CompositionGraph, types::Package};
 use webrogue_common::GraphicsRequirements;
 
-pub fn validate(
+pub fn analyze(
     component_bytes: &[u8],
     vulkan_config_requirement: Option<bool>,
     vulkan_supported: bool,

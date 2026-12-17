@@ -7,11 +7,7 @@ use webrogue_vfs::{
     ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, config::SoftRequirement,
 };
 
-use crate::{
-    aot_artifacts::{AotArtifactType, GraphicsPresence, VulkanPresence, WebGPUPresence},
-    licenses_variant,
-    utils::copy_dir_recursive,
-};
+use crate::{aot_artifacts::AotArtifactType, licenses_variant, utils::copy_dir_recursive};
 
 mod build;
 mod icons;
