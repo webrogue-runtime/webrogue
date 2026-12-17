@@ -13,10 +13,10 @@ fn main(wrapp_path: String, persistent_path: String) -> anyhow::Result<()> {
                     vfs,
                     &persistent_dir,
                     webrogue_wasmtime::GraphicsRequirements {
-                        gfx: cfg!(feature = "gfx"),
-                        webgpu: cfg!(feature = "webgpu"),
-                        vulkan: cfg!(feature = "vulkan"),
-                        software_rendering: cfg!(feature = "gfx"),
+                        gfx: true,
+                        webgpu: true,
+                        vulkan: true,
+                        software_rendering: true,
                     },
                 )
                 .use_gfx(gfx_system)

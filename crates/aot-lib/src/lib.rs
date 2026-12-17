@@ -118,7 +118,7 @@ fn run(vfs: webrogue_vfs::VFS, persistent_path: std::path::PathBuf) -> Result<()
                         .run(),
                 )
             },
-            config.vulkan_rendering_requirement().to_bool_option(),
+            cfg!(feature = "vulkan"),
         )??;
 
     #[cfg(not(feature = "gfx"))]
