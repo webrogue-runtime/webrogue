@@ -49,13 +49,21 @@ pub fn get_licenses() -> impl Iterator<Item = (&'static str, &'static str)> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AotVariant {
     NoGfx,
-    GfxNoVulkan,
-    GfxVulkan,
+    GfxNoVulkanNoWebgpu,
+    GfxVulkanNoWebgpu,
+    GfxNoVulkanWebgpu,
+    GfxVulkanWebgpu,
 }
 
 const AOT_NOGFX: &str = include_str!(concat!(env!("OUT_DIR"), "/aot-nogfx.txt"));
-const AOT_GFX_NOVULKAN: &str = include_str!(concat!(env!("OUT_DIR"), "/aot-gfx-novulkan.txt"));
-const AOT_GFX_VULKAN: &str = include_str!(concat!(env!("OUT_DIR"), "/aot-gfx-vulkan.txt"));
+const AOT_GFX_NOVULKAN_NOWEBGPU: &str =
+    include_str!(concat!(env!("OUT_DIR"), "/aot-gfx-novulkan-nowebgpu.txt"));
+const AOT_GFX_VULKAN_NOWEBGPU: &str =
+    include_str!(concat!(env!("OUT_DIR"), "/aot-gfx-vulkan-nowebgpu.txt"));
+const AOT_GFX_NOVULKAN_WEBGPU: &str =
+    include_str!(concat!(env!("OUT_DIR"), "/aot-gfx-novulkan-webgpu.txt"));
+const AOT_GFX_VULKAN_WEBGPU: &str =
+    include_str!(concat!(env!("OUT_DIR"), "/aot-gfx-vulkan-webgpu.txt"));
 
 /// Full `THIRD_PARTY_LICENSES.txt` inventory (all Cargo dependencies
 /// of the AOT runtime plus the applicable non-Cargo components) for
@@ -77,8 +85,10 @@ pub fn cli_third_party_licenses() -> &'static str {
 pub fn aot_third_party_licenses(variant: AotVariant) -> &'static str {
     match variant {
         AotVariant::NoGfx => AOT_NOGFX,
-        AotVariant::GfxNoVulkan => AOT_GFX_NOVULKAN,
-        AotVariant::GfxVulkan => AOT_GFX_VULKAN,
+        AotVariant::GfxNoVulkanNoWebgpu => AOT_GFX_NOVULKAN_NOWEBGPU,
+        AotVariant::GfxVulkanNoWebgpu => AOT_GFX_VULKAN_NOWEBGPU,
+        AotVariant::GfxNoVulkanWebgpu => AOT_GFX_NOVULKAN_WEBGPU,
+        AotVariant::GfxVulkanWebgpu => AOT_GFX_VULKAN_WEBGPU,
     }
 }
 
@@ -89,8 +99,8 @@ mod tests {
     #[test]
     fn aot_inventories_differ_per_variant() {
         let nogfx = aot_third_party_licenses(AotVariant::NoGfx);
-        let gfx = aot_third_party_licenses(AotVariant::GfxNoVulkan);
-        let vulkan = aot_third_party_licenses(AotVariant::GfxVulkan);
+        let gfx = aot_third_party_licenses(AotVariant::GfxNoVulkanNoWebgpu);
+        let vulkan = aot_third_party_licenses(AotVariant::GfxVulkanNoWebgpu);
 
         assert!(nogfx.len() > 10_000 && gfx.len() > 10_000 && vulkan.len() > 10_000);
         assert_ne!(nogfx, gfx);

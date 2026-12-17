@@ -10,6 +10,7 @@ rust-version.workspace = true
 wasmtime = ["dep:ash", "dep:wasmtime"]
 web = ["dep:js-sys", "dep:wasm-bindgen"]
 vulkan = ["dep:webrogue-virgl"]
+webgpu = ["dep:wasi-webgpu-wasmtime", "dep:wgpu-core", "dep:wgpu-types"]
 static-vk = []
 static-vk-icd = []
 static-moltenvk = ["static-vk", "dep:reqwest", "dep:tar"]
@@ -24,6 +25,9 @@ wasm-bindgen = { workspace = true, optional = true }
 ash = { workspace = true, features = ["std", "loaded"], default-features = false, optional = true }
 wasmtime = { workspace = true, default-features = false, features = ["anyhow", "component-model", "component-model-async", "runtime", "std"], optional = true }
 webrogue-virgl = { workspace = true, optional = true }
+wasi-webgpu-wasmtime = { workspace = true, optional = true }
+wgpu-core = { workspace = true, optional = true }
+wgpu-types = { workspace = true, optional = true }
 
 [build-dependencies]
 reqwest = { workspace = true, features = ["blocking"], optional = true }

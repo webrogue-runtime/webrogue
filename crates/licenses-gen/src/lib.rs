@@ -30,8 +30,10 @@ use serde_json::Value;
 pub enum Variant {
     Cli,
     AotNoGfx,
-    AotGfxNoVulkan,
-    AotGfxVulkan,
+    AotGfxNoVulkanNoWebgpu,
+    AotGfxVulkanNoWebgpu,
+    AotGfxNoVulkanWebgpu,
+    AotGfxVulkanWebgpu,
 }
 
 impl Variant {
@@ -39,10 +41,12 @@ impl Variant {
         Ok(match s {
             "cli" => Self::Cli,
             "aot-nogfx" => Self::AotNoGfx,
-            "aot-gfx-novulkan" => Self::AotGfxNoVulkan,
-            "aot-gfx-vulkan" => Self::AotGfxVulkan,
+            "aot-gfx-novulkan-nowebgpu" => Self::AotGfxNoVulkanNoWebgpu,
+            "aot-gfx-vulkan-nowebgpu" => Self::AotGfxVulkanNoWebgpu,
+            "aot-gfx-novulkan-webgpu" => Self::AotGfxNoVulkanWebgpu,
+            "aot-gfx-vulkan-webgpu" => Self::AotGfxVulkanWebgpu,
             other => bail!(
-                "unknown variant {other:?} (expected cli|aot-nogfx|aot-gfx-novulkan|aot-gfx-vulkan)"
+                "unknown variant {other:?} (expected cli|aot-nogfx|aot-gfx-novulkan-nowebgpu|aot-gfx-vulkan-nowebgpu|aot-gfx-novulkan-webgpu|aot-gfx-vulkan-webgpu)"
             ),
         })
     }
@@ -51,8 +55,10 @@ impl Variant {
         match self {
             Self::Cli => "cli",
             Self::AotNoGfx => "aot-nogfx",
-            Self::AotGfxNoVulkan => "aot-gfx-novulkan",
-            Self::AotGfxVulkan => "aot-gfx-vulkan",
+            Self::AotGfxNoVulkanNoWebgpu => "aot-gfx-novulkan-nowebgpu",
+            Self::AotGfxVulkanNoWebgpu => "aot-gfx-vulkan-nowebgpu",
+            Self::AotGfxNoVulkanWebgpu => "aot-gfx-novulkan-webgpu",
+            Self::AotGfxVulkanWebgpu => "aot-gfx-vulkan-webgpu",
         }
     }
 
@@ -61,12 +67,17 @@ impl Variant {
     pub fn derive(root_package: &str, features: &[String]) -> Self {
         if root_package == "webrogue-aot-lib" {
             let has = |f: &str| features.iter().any(|x| x == f);
-            if has("vulkan") {
-                Self::AotGfxVulkan
-            } else if has("gfx") {
-                Self::AotGfxNoVulkan
-            } else {
+            if !has("gfx") {
+                assert!(!has("vulkan"));
+                assert!(!has("webgpu"));
                 Self::AotNoGfx
+            } else {
+                match (has("vulkan"), has("webgpu")) {
+                    (true, true) => Self::AotGfxVulkanWebgpu,
+                    (true, false) => Self::AotGfxVulkanNoWebgpu,
+                    (false, true) => Self::AotGfxNoVulkanWebgpu,
+                    (false, false) => Self::AotGfxNoVulkanNoWebgpu,
+                }
             }
         } else {
             Self::Cli
@@ -74,7 +85,23 @@ impl Variant {
     }
 
     pub fn has_gfx(&self) -> bool {
-        matches!(self, Self::AotGfxNoVulkan | Self::AotGfxVulkan)
+        match self {
+            Variant::Cli | Variant::AotNoGfx => false,
+            Variant::AotGfxNoVulkanNoWebgpu
+            | Variant::AotGfxVulkanNoWebgpu
+            | Variant::AotGfxNoVulkanWebgpu
+            | Variant::AotGfxVulkanWebgpu => true,
+        }
+    }
+
+    pub fn has_vulkan(&self) -> bool {
+        match self {
+            Variant::Cli
+            | Variant::AotNoGfx
+            | Variant::AotGfxNoVulkanWebgpu
+            | Variant::AotGfxNoVulkanNoWebgpu => false,
+            Variant::AotGfxVulkanNoWebgpu | Variant::AotGfxVulkanWebgpu => true,
+        }
     }
 }
 
@@ -202,7 +229,7 @@ const COMPONENTS: &[Component] = &[
         name: "virglrenderer + Mesa-derived C sources (external/virglrenderer)",
         desc: "MIT (per-file Mesa headers retained upstream); Khronos epoxy headers Apache-2.0",
         file: "virglrenderer.txt",
-        include: |c| c.variant == Variant::AotGfxVulkan || c.has("webrogue-virgl"),
+        include: |c| c.variant.has_vulkan() || c.has("webrogue-virgl"),
     },
     Component {
         name: "MoltenVK (macOS: statically linked; Apple templates: bundled)",

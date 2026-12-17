@@ -8,7 +8,8 @@ use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS};
 
 use crate::{
     android::{AndroidArch, Signing},
-    aot_artifacts::{AotArtifactType, VulkanPresence},
+    aot_artifacts::{AotArtifactType, GraphicsPresence, VulkanPresence, WebGPUPresence},
+    licenses_variant,
     link::link_android,
 };
 
@@ -28,14 +29,21 @@ pub fn build(
     let vfs = VFS::build_from_path(wrapp_path)?;
     let config = vfs.config().clone();
 
-    let vulkan = if config
-        .vulkan_rendering_requirement()
-        .to_bool_option()
-        .unwrap_or(true)
-    {
-        VulkanPresence::Enabled
-    } else {
-        VulkanPresence::Disabled
+    let graphics = GraphicsPresence {
+        vulkan: if config
+            .vulkan_rendering_requirement()
+            .to_bool_option()
+            .unwrap_or(true)
+        {
+            VulkanPresence::Enabled
+        } else {
+            VulkanPresence::Disabled
+        },
+        webgpu: if config.webgpu_rendering_requirement().to_bool() {
+            WebGPUPresence::Enabled
+        } else {
+            WebGPUPresence::Disabled
+        },
     };
     let gfx_allowed = config.any_rendering_requirement();
 
@@ -82,7 +90,7 @@ pub fn build(
 
     let mut libraries = Vec::new();
     for arch in archs {
-        let artifacts_dir = AotArtifactType::Android(*arch, vulkan).dir_path()?;
+        let artifacts_dir = AotArtifactType::Android(*arch, graphics).dir_path()?;
 
         let object_file = step(format!("Compiling AOT object for {}", arch.abi()), || {
             compile_wrapp_to_object(
@@ -157,9 +165,9 @@ pub fn build(
                 swrapp: swrapp.into(),
                 libraries,
                 res_files,
-                licenses: webrogue_licenses::aot_third_party_licenses(
-                    crate::android::android_licenses_variant(vulkan),
-                )
+                licenses: webrogue_licenses::aot_third_party_licenses(licenses_variant(Some(
+                    graphics,
+                )))
                 .as_bytes()
                 .to_vec(),
             },
@@ -169,7 +177,7 @@ pub fn build(
     })?;
 
     crate::write_third_party_licenses_for_variant(
-        crate::android::android_licenses_variant(vulkan),
+        licenses_variant(Some(graphics)),
         license_path,
         true,
     )?;

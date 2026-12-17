@@ -133,8 +133,7 @@ fn gradle_like_entries(
             zip::Method::Deflated,
             1,
         )
-        .modified(timestamp)
-        .compression_level(9),
+        .modified(timestamp),
     ];
 
     for library in sorted_libraries(&libraries) {
@@ -159,18 +158,17 @@ fn gradle_like_entries(
     }
 
     entries.push(
-        zip::Entry::new("assets/aot.swrapp", swrapp, zip::Method::Stored, 4).modified(timestamp),
-    );
-
-    entries.push(
         zip::Entry::new(
             "assets/THIRD_PARTY_LICENSES.txt",
             licenses,
             zip::Method::Deflated,
             1,
         )
-        .modified(timestamp)
-        .compression_level(9),
+        .modified(timestamp),
+    );
+
+    entries.push(
+        zip::Entry::new("assets/aot.swrapp", swrapp, zip::Method::Stored, 4).modified(timestamp),
     );
 
     entries.push(

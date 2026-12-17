@@ -22,3 +22,6 @@ pub fn block_on_default_executor<T>(fut: impl Future<Output = T>) -> T {
         .unwrap()
         .block_on(fut)
 }
+
+#[cfg(all(feature = "webgpu", not(feature = "gfx")))]
+compile_error!("`webgpu` feature can't be enabled without `gfx`");

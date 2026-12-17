@@ -69,20 +69,6 @@ pub enum Signing {
     },
 }
 
-/// Android AOT artifacts exist only in gfx variants (with or without
-/// Vulkan; there is no `nogfx` Android runtime library), so the
-/// license variant follows the same `VulkanPresence` selection the
-/// builders use to pick `libwebrogue.so`.
-fn android_licenses_variant(
-    vulkan: crate::aot_artifacts::VulkanPresence,
-) -> webrogue_licenses::AotVariant {
-    use crate::aot_artifacts::VulkanPresence;
-    match vulkan {
-        VulkanPresence::Enabled => webrogue_licenses::AotVariant::GfxVulkan,
-        VulkanPresence::Disabled => webrogue_licenses::AotVariant::GfxNoVulkan,
-    }
-}
-
 #[allow(clippy::too_many_arguments)]
 pub fn build(
     wrapp_path: &Path,

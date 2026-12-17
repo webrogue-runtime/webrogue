@@ -1,5 +1,5 @@
 cd $(dirname $0) # android/template
-set -e
+set -ex
 
 # sh ../runtime/build_native_code.sh aot
 
@@ -37,8 +37,8 @@ mkdir -p $GRADLE_OUT_PATH
 mkdir -p $GRADLE_OUT_PATH/template
 GRADLE_OUT_PATH="$(realpath $GRADLE_OUT_PATH)"
 # The Gradle template carries both Vulkan types -> gfx+vulkan superset.
-copy_license_files "$GRADLE_OUT_PATH" aot-gfx-vulkan gfx,vulkan aarch64-linux-android
-copy_license_files "$GRADLE_OUT_PATH/template" aot-gfx-vulkan gfx,vulkan aarch64-linux-android
+copy_license_files "$GRADLE_OUT_PATH" aot-gfx-vulkan-webgpu gfx,vulkan,webgpu aarch64-linux-android
+copy_license_files "$GRADLE_OUT_PATH/template" aot-gfx-vulkan-webgpu gfx,vulkan,webgpu aarch64-linux-android
 
 rm -rf ./template/gradle
 cp -r ./runtime/gradle ./template/gradle
@@ -132,16 +132,25 @@ for TARGET in arm64-v8a x86_64; do
     fi
     for VULKAN_TYPE in 'novulkan' 'vulkan'
     do
-        OUT_PATH=../aot_artifacts/android-${RUST_TARGET}cpu-$VULKAN_TYPE
-        rm -rf $OUT_PATH
-        mkdir -p $OUT_PATH
-        OUT_PATH="$(realpath $OUT_PATH)"
-        cp ./runtime/runner/src/main/jniLibs-$VULKAN_TYPE/$TARGET/libwebrogue.so $OUT_PATH/libwebrogue.so
-        case "$VULKAN_TYPE" in
-            novulkan) LIC_VARIANT=aot-gfx-novulkan; LIC_FEATURES=gfx ;;
-            vulkan) LIC_VARIANT=aot-gfx-vulkan; LIC_FEATURES=gfx,vulkan ;;
-            *) echo "unknown VULKAN_TYPE $VULKAN_TYPE" >&2; exit 1 ;;
-        esac
-        copy_license_files "$OUT_PATH" "$LIC_VARIANT" "$LIC_FEATURES" "${RUST_TARGET}-linux-android"
+        for WEBGPU_TYPE in 'nowebgpu' 'webgpu'
+        do
+            OUT_PATH=../aot_artifacts/android-${RUST_TARGET}cpu-$VULKAN_TYPE-$WEBGPU_TYPE
+            rm -rf $OUT_PATH
+            mkdir -p $OUT_PATH
+            OUT_PATH="$(realpath $OUT_PATH)"
+            cp ./runtime/runner/src/main/jniLibs-$VULKAN_TYPE-$WEBGPU_TYPE/$TARGET/libwebrogue.so $OUT_PATH/libwebrogue.so
+            LIC_FEATURES=gfx
+            case "$VULKAN_TYPE" in
+                novulkan) ;;
+                vulkan) LIC_FEATURES=$LIC_FEATURES,vulkan ;;
+                *) echo "unknown VULKAN_TYPE $VULKAN_TYPE" >&2; exit 1 ;;
+            esac
+            case "$WEBGPU_TYPE" in
+                nowebgpu) ;;
+                webgpu) LIC_FEATURES=$LIC_FEATURES,webgpu ;;
+                *) echo "unknown WEBGPU_TYPE $WEBGPU_TYPE" >&2; exit 1 ;;
+            esac
+            copy_license_files "$OUT_PATH" "aot-gfx-$VULKAN_TYPE-$WEBGPU_TYPE" "$LIC_FEATURES" "${RUST_TARGET}-linux-android"
+        done
     done
 done

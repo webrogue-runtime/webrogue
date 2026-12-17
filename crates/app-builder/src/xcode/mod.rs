@@ -7,7 +7,11 @@ use webrogue_vfs::{
     ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, config::SoftRequirement,
 };
 
-use crate::{aot_artifacts::AotArtifactType, utils::copy_dir_recursive};
+use crate::{
+    aot_artifacts::{AotArtifactType, GraphicsPresence, VulkanPresence, WebGPUPresence},
+    licenses_variant,
+    utils::copy_dir_recursive,
+};
 
 mod build;
 mod icons;
@@ -146,13 +150,24 @@ WEBROGUE_APPLICATION_VERSION = {}
         .to_bool_option()
         .unwrap_or(true);
 
+    let webgpu_needed = wrapp_config.webgpu_rendering_requirement().to_bool();
+
+    let graphics = GraphicsPresence {
+        vulkan: if any_vulkan_needed {
+            VulkanPresence::Enabled
+        } else {
+            VulkanPresence::Disabled
+        },
+        webgpu: if webgpu_needed {
+            WebGPUPresence::Enabled
+        } else {
+            WebGPUPresence::Disabled
+        },
+    };
+
     std::fs::write(
         args.build_dir.join("THIRD_PARTY_LICENSES.txt"),
-        webrogue_licenses::aot_third_party_licenses(if any_vulkan_needed {
-            webrogue_licenses::AotVariant::GfxVulkan
-        } else {
-            webrogue_licenses::AotVariant::GfxNoVulkan
-        }),
+        webrogue_licenses::aot_third_party_licenses(licenses_variant(Some(graphics))),
     )?;
 
     match command {
@@ -227,11 +242,7 @@ WEBROGUE_APPLICATION_VERSION = {}
     }
 
     crate::write_third_party_licenses_for_variant(
-        if any_vulkan_needed {
-            webrogue_licenses::AotVariant::GfxVulkan
-        } else {
-            webrogue_licenses::AotVariant::GfxNoVulkan
-        },
+        licenses_variant(Some(graphics)),
         args.license_path.as_deref(),
         true,
     )?;

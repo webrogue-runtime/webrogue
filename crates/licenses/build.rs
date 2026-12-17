@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 
 use webrogue_licenses_gen::{Spec, Variant, generate};
 
-const VARIANTS: [(&str, &str, Variant, &[&str]); 4] = [
+const VARIANTS: [(&str, &str, Variant, &[&str]); 6] = [
     (
         "cli.txt",
         "webrogue",
@@ -24,16 +24,28 @@ const VARIANTS: [(&str, &str, Variant, &[&str]); 4] = [
     ),
     ("aot-nogfx.txt", "webrogue-aot-lib", Variant::AotNoGfx, &[]),
     (
-        "aot-gfx-novulkan.txt",
+        "aot-gfx-novulkan-nowebgpu.txt",
         "webrogue-aot-lib",
-        Variant::AotGfxNoVulkan,
+        Variant::AotGfxNoVulkanNoWebgpu,
         &["gfx"],
     ),
     (
-        "aot-gfx-vulkan.txt",
+        "aot-gfx-vulkan-nowebgpu.txt",
         "webrogue-aot-lib",
-        Variant::AotGfxVulkan,
+        Variant::AotGfxVulkanNoWebgpu,
         &["gfx", "vulkan"],
+    ),
+    (
+        "aot-gfx-novulkan-webgpu.txt",
+        "webrogue-aot-lib",
+        Variant::AotGfxNoVulkanWebgpu,
+        &["gfx", "webgpu"],
+    ),
+    (
+        "aot-gfx-vulkan-webgpu.txt",
+        "webrogue-aot-lib",
+        Variant::AotGfxVulkanWebgpu,
+        &["gfx", "vulkan", "webgpu"],
     ),
 ];
 

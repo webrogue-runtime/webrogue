@@ -100,8 +100,10 @@ copy_license_files(common_out_dir, (), "aot-nogfx")
 
 feature_sets = [
     ("nogfx", ()),
-    ("gfx-novulkan", ("gfx",)),
-    ("gfx-vulkan", ("gfx", "vulkan")),
+    ("gfx-novulkan-nowebgpu", ("gfx",)),
+    ("gfx-vulkan-nowebgpu", ("gfx", "vulkan")),
+    ("gfx-novulkan-webgpu", ("gfx", "webgpu")),
+    ("gfx-vulkan-webgpu", ("gfx", "vulkan", "webgpu")),
 ]
 
 for variant, features in feature_sets:

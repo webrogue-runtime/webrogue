@@ -72,7 +72,7 @@ jobs:
 
       - name: Submodules
         run: |
-          git submodule update --init --single-branch --depth=1 external/virglrenderer external/wasmtime external/zstd-rs
+          git submodule update --init --single-branch --depth=1 external/virglrenderer external/wasmtime external/zstd-rs external/wasi-gfx-runtime
           git -C external/zstd-rs/ submodule update --init zstd-safe/zstd-sys/zstd
 
       - name: Submodules (SDK)
@@ -129,12 +129,13 @@ jobs:
       - name: Run cargo clippy (Unix)
         if: contains(matrix.tasks, 'clippy') && startsWith(matrix.os, 'windows') == false
         run: |
-          cargo clippy --locked ${{ matrix.target && format('--target={0}', matrix.target) || '' }} --workspace --all-targets \
+          cargo clippy --locked ${{ matrix.target && format('--target={0}', matrix.target) || '' }} --workspace --all-targets --no-deps \
             --exclude webrogue-web-runtime \
             --exclude webrogue-launcher \
             --exclude webrogue-launcher-dev \
             --exclude webrogue-launcher-server-openapi \
             --exclude webrogue-android-launcher \
+            --exclude wasi-gfx-runtime-shared \
             -- -D warnings
 
       - name: Run cargo clippy (Windows)
@@ -146,12 +147,13 @@ jobs:
           )
           set CC=clang-cl
           set CXX=clang-cl
-          cargo clippy --locked ${{ matrix.target && format('--target={0}', matrix.target) || '' }} --workspace --all-targets ^
+          cargo clippy --locked ${{ matrix.target && format('--target={0}', matrix.target) || '' }} --workspace --all-targets --no-deps ^
             --exclude webrogue-web-runtime ^
             --exclude webrogue-launcher ^
             --exclude webrogue-launcher-dev ^
             --exclude webrogue-launcher-server-openapi ^
             --exclude webrogue-android-launcher ^
+            --exclude wasi-gfx-runtime-shared ^
             -- -D warnings || exit /b 1
 
       - name: Run check scripts (on UNIX)
@@ -267,7 +269,7 @@ jobs:
 
       - name: Submodules
         run: |
-          git submodule update --init --single-branch --depth=1 external/virglrenderer external/wasmtime external/zstd-rs
+          git submodule update --init --single-branch --depth=1 external/virglrenderer external/wasmtime external/zstd-rs external/wasi-gfx-runtime
           git -C external/zstd-rs/ submodule update --init zstd-safe/zstd-sys/zstd
 
       - uses: taiki-e/install-action@v2.87.29

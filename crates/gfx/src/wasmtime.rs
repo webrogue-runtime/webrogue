@@ -25,6 +25,12 @@ pub(crate) mod generated {
     });
 }
 
+#[cfg(feature = "webgpu")]
+pub trait GFXView: wasi_webgpu_wasmtime::WasiWebGpuCtxView + Send {
+    fn gfx_ctx(&mut self) -> GFXCtxView<'_>;
+}
+
+#[cfg(not(feature = "webgpu"))]
 pub trait GFXView: Send {
     fn gfx_ctx(&mut self) -> GFXCtxView<'_>;
 }
@@ -40,7 +46,7 @@ pub struct GFXCtxView<'a> {
     pub table: &'a mut ResourceTable,
 }
 
-pub fn add_to_linker<T>(linker: &mut Linker<T>) -> wasmtime::Result<()>
+pub fn add_to_linker<T>(linker: &mut Linker<T>, enable_webgpu: bool) -> wasmtime::Result<()>
 where
     T: GFXView + 'static,
 {
@@ -67,6 +73,13 @@ where
         })();
         linker.allow_shadowing(false);
         result?;
+    }
+
+    if enable_webgpu {
+        #[cfg(feature = "webgpu")]
+        wasi_webgpu_wasmtime::add_to_linker(linker)?;
+        #[cfg(not(feature = "webgpu"))]
+        wasmtime::bail!("WebGPU support is disabled at compile time")
     }
 
     Ok(())

@@ -14,6 +14,8 @@ import * as clocks from "@bytecodealliance/preview3-shim/clocks";
 import * as filesystem from "@bytecodealliance/preview3-shim/filesystem";
 import * as random from "@bytecodealliance/preview3-shim/random";
 
+import * as webgpu from "../generated/wasi-gfx-shim/src/webgpu.js";
+
 const symbolDispose = Symbol.dispose || Symbol.for('dispose');
 
 export type RuntimeHost = {
@@ -448,6 +450,7 @@ type ImportObject = Record<string, unknown>;
 function buildImports(): ImportObject {
   const imports: ImportObject = {
     ...wasiImports,
+    "wasi:webgpu/webgpu": webgpu,
     "webrogue:gfx/windowing": windowing,
     "webrogue:gfx/cpu-rendering": cpuRendering,
     "webrogue:gfx/device-info": deviceInfo,
@@ -516,36 +519,9 @@ async function runGuestComponent(componentBytes: Uint8Array): Promise<void> {
     throw new Error("jco did not produce a JavaScript module");
   }
 
-  // jco also clears thread context slot 0, which wasi-libc uses as the stack
-  // pointer, in its task hook while lowering a guest call. That happens, for
-  // example, when a key event carries a `list<u8>` and jco calls the guest's
-  // `realloc`: the guest observes a zero stack pointer and traps on its next
-  // allocation. Keep the last non-zero stack pointer per thread and use it
-  // whenever the slot reads zero.
-  let generatedSource = new TextDecoder().decode(jsFile[1] as BufferSource);
-  const stackPointerGet = "return thread.storage[slot];";
-  const stackPointerSet = "thread.storage[slot] = value;";
-  if (
-    !generatedSource.includes(stackPointerGet) ||
-    !generatedSource.includes(stackPointerSet)
-  ) {
-    throw new Error(
-      "jco output no longer contains the expected thread context accessors; update the stack-pointer workaround",
-    );
-  }
-  generatedSource = generatedSource
-    .replace(
-      stackPointerGet,
-      "if (slot === 0 && thread.storage[slot] === 0 && thread.__lastSp !== undefined) {\n" +
-      "  return thread.__lastSp;\n" +
-      "}\n" +
-      "return thread.storage[slot];",
-    )
-    .replace(
-      stackPointerSet,
-      "if (slot === 0 && value !== 0) thread.__lastSp = value;\n" +
-      "thread.storage[slot] = value;",
-    );
+  const generatedSource = new TextDecoder().decode(
+    jsFile[1] as BufferSource,
+  );
 
   const source =
     "const __zeroDelayQueue = [];\n" +

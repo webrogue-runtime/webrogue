@@ -1,5 +1,9 @@
 use wasmtime::component::ResourceTable;
 use wasmtime_wasi::{WasiCtx, WasiCtxView, WasiView};
+#[cfg(feature = "webgpu")]
+use webrogue_gfx::webgpu::{
+    Global as WGPUGlobal, WasiWebGpuCtx, WasiWebGpuCtxView, WasiWebGpuOptions,
+};
 #[cfg(feature = "gfx")]
 use webrogue_gfx::{GFXCtxView, GFXView};
 use webrogue_vfs::{VFS, VFSCtxView, VFSView};
@@ -13,6 +17,12 @@ pub struct State {
     pub resource_table: ResourceTable,
     pub vfs: VFS,
     pub wasi_clocks: WasiClocks,
+    #[cfg(feature = "webgpu")]
+    pub webgpu_instance: Option<std::sync::Arc<WGPUGlobal>>,
+    #[cfg(feature = "webgpu")]
+    pub webgpu_options: Option<WasiWebGpuOptions>,
+    #[cfg(feature = "webgpu")]
+    pub webgpu_poll_notifier: Option<webrogue_gfx::webgpu::MpscPollNotifier>,
 }
 
 impl WasiView for State {
@@ -30,6 +40,27 @@ impl GFXView for State {
         GFXCtxView {
             ctx: self.gfx.as_mut().expect("gfx must be Some"),
             table: &mut self.resource_table,
+        }
+    }
+}
+
+#[cfg(feature = "webgpu")]
+impl WasiWebGpuCtxView for State {
+    fn webgpu_ctx(&mut self) -> WasiWebGpuCtx<'_> {
+        WasiWebGpuCtx {
+            instance: self
+                .webgpu_instance
+                .as_mut()
+                .expect("webgpu_instance must be Some"),
+            table: &mut self.resource_table,
+            options: self
+                .webgpu_options
+                .as_mut()
+                .expect("webgpu_options must be Some"),
+            poll_notifier: self
+                .webgpu_poll_notifier
+                .as_mut()
+                .expect("webgpu_poll_notifier must be Some"),
         }
     }
 }

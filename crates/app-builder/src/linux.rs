@@ -10,7 +10,10 @@ use webrogue_object_compiler::{AotSymbol, Target, compile_wrapp_to_object};
 use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive};
 
 use crate::{
-    aot_artifacts::{AotArtifactType, GraphicsPresence, LinuxArchLibC, VulkanPresence},
+    aot_artifacts::{
+        AotArtifactType, GraphicsPresence, LinuxArchLibC, VulkanPresence, WebGPUPresence,
+    },
+    licenses_variant,
     link::{link_linux_glibc, link_linux_musl},
 };
 
@@ -87,8 +90,8 @@ pub fn build_linux(
     let config = vfs.config();
 
     let graphics = if config.any_rendering_requirement() {
-        GraphicsPresence::Enabled(
-            if config
+        Some(GraphicsPresence {
+            vulkan: if config
                 .vulkan_rendering_requirement()
                 .to_bool_option()
                 .unwrap_or(true)
@@ -97,11 +100,16 @@ pub fn build_linux(
             } else {
                 VulkanPresence::Disabled
             },
-        )
+            webgpu: if config.webgpu_rendering_requirement().to_bool() {
+                WebGPUPresence::Enabled
+            } else {
+                WebGPUPresence::Disabled
+            },
+        })
     } else {
-        GraphicsPresence::Disabled
+        None
     };
-    let licenses_variant = crate::aot_licenses_variant(&graphics);
+    let licenses_variant = licenses_variant(graphics);
     let gfx_allowed = config.any_rendering_requirement();
 
     let wasm = step("Processing WASM code".to_owned(), || {

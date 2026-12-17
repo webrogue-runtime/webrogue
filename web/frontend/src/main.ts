@@ -46,9 +46,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 globalThis.webrogueWorker = { ...runtime, runGuest, sleep };
 
 self.onmessage = (event) => {
-  const [module_or_path, memory, work] = event.data;
+  const [module_or_path, memory, work, payload] = event.data;
   init({ module_or_path, memory })
-    .then(() => runtime.wasm_thread_entry_point(work))
+    .then(() => runtime.wasm_thread_entry_point(work, payload))
     .catch((error) => {
       console.error(error);
     });
@@ -69,7 +69,7 @@ async function startWithUrl(wrappUrl: string): Promise<void> {
   setStatus("Loading runtime…");
   await loadRuntime();
 
-    setStatus("Running.");
+  setStatus("Running.");
   const workerUrl = createWorkerUrl();
   try {
     await start(wrappUrl, workerUrl);

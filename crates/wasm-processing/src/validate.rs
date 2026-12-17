@@ -53,6 +53,7 @@ pub fn validate(component_bytes: &[u8], gfx_allowed: bool) -> anyhow::Result<()>
             "webrogue:gfx/windowing",
             "webrogue:gfx/cpu-rendering",
             "webrogue:gfx/vulkan",
+            "wasi:webgpu/webgpu@0.3.0-rc.2",
         ];
 
         if gfx_allowed {

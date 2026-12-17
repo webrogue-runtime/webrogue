@@ -11,19 +11,19 @@ mod xcode;
 
 pub use cli::*;
 
-/// Map the AOT graphics selection to the license inventory variant.
-pub(crate) fn aot_licenses_variant(
-    graphics: &aot_artifacts::GraphicsPresence,
+fn licenses_variant(
+    graphics: Option<crate::aot_artifacts::GraphicsPresence>,
 ) -> webrogue_licenses::AotVariant {
-    use aot_artifacts::{GraphicsPresence, VulkanPresence};
-    match graphics {
-        GraphicsPresence::Disabled => webrogue_licenses::AotVariant::NoGfx,
-        GraphicsPresence::Enabled(VulkanPresence::Disabled) => {
-            webrogue_licenses::AotVariant::GfxNoVulkan
-        }
-        GraphicsPresence::Enabled(VulkanPresence::Enabled) => {
-            webrogue_licenses::AotVariant::GfxVulkan
-        }
+    use crate::aot_artifacts::{VulkanPresence, WebGPUPresence};
+    use webrogue_licenses::AotVariant;
+    let Some(graphics) = graphics else {
+        return AotVariant::NoGfx;
+    };
+    match (graphics.vulkan, graphics.webgpu) {
+        (VulkanPresence::Disabled, WebGPUPresence::Disabled) => AotVariant::GfxNoVulkanNoWebgpu,
+        (VulkanPresence::Disabled, WebGPUPresence::Enabled) => AotVariant::GfxNoVulkanWebgpu,
+        (VulkanPresence::Enabled, WebGPUPresence::Disabled) => AotVariant::GfxVulkanNoWebgpu,
+        (VulkanPresence::Enabled, WebGPUPresence::Enabled) => AotVariant::GfxVulkanWebgpu,
     }
 }
 
