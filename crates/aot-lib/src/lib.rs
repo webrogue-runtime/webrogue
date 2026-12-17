@@ -118,7 +118,7 @@ fn run(vfs: webrogue_vfs::VFS, persistent_path: std::path::PathBuf) -> Result<()
                         .run(),
                 )
             },
-            cfg!(feature = "vulkan"),
+            Some(cfg!(feature = "vulkan")),
         )??;
 
     #[cfg(not(feature = "gfx"))]
