@@ -180,7 +180,7 @@ pub fn build_to<W: Write + Seek>(entries: &mut [Entry], output: &mut W) -> anyho
 
         let (method, method_id) = match entry.method {
             Method::Stored => (None, 0u16),
-            Method::Deflated => (Some(entry.compression_level.unwrap_or(9)), 8u16),
+            Method::Deflated => (Some(entry.compression_level.unwrap_or(6)), 8u16),
         };
 
         output.write_all(&0x0403_4b50u32.to_le_bytes())?;

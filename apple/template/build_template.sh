@@ -125,8 +125,8 @@ mkdir -p $OUT_PATH
 mkdir -p $OUT_PATH/template
 OUT_PATH="$(realpath $OUT_PATH)"
 # The Xcode template carries both Vulkan and stub libraries -> gfx+vulkan superset.
-copy_license_files "$OUT_PATH" aot-gfx-vulkan gfx,vulkan aarch64-apple-darwin
-copy_license_files "$OUT_PATH/template" aot-gfx-vulkan gfx,vulkan aarch64-apple-darwin
+copy_license_files "$OUT_PATH" aot-gfx-vulkan-webgpu gfx,vulkan,webgpu aarch64-apple-darwin
+copy_license_files "$OUT_PATH/template" aot-gfx-vulkan-webgpu gfx,vulkan,webgpu aarch64-apple-darwin
 
 TARGET_FILES=$(cat template_files.txt)
 

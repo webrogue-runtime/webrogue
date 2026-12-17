@@ -26,25 +26,25 @@ const VARIANTS: [(&str, &str, Variant, &[&str]); 6] = [
     (
         "aot-gfx-novulkan-nowebgpu.txt",
         "webrogue-aot-lib",
-        Variant::AotGfxNoVulkan,
+        Variant::AotGfxNoVulkanNoWebgpu,
         &["gfx"],
     ),
     (
         "aot-gfx-vulkan-nowebgpu.txt",
         "webrogue-aot-lib",
-        Variant::AotGfxVulkan,
+        Variant::AotGfxVulkanNoWebgpu,
         &["gfx", "vulkan"],
     ),
     (
         "aot-gfx-novulkan-webgpu.txt",
         "webrogue-aot-lib",
-        Variant::AotGfxNoVulkan,
+        Variant::AotGfxNoVulkanWebgpu,
         &["gfx", "webgpu"],
     ),
     (
         "aot-gfx-vulkan-webgpu.txt",
         "webrogue-aot-lib",
-        Variant::AotGfxVulkan,
+        Variant::AotGfxVulkanWebgpu,
         &["gfx", "vulkan", "webgpu"],
     ),
 ];
