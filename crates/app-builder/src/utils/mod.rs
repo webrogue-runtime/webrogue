@@ -70,7 +70,7 @@ pub fn process_wasm(
     vfs: &VFS,
     vulkan_supported: bool,
 ) -> anyhow::Result<(Vec<u8>, GraphicsRequirements)> {
-    let mut component = webrogue_object_compiler::extract_unprocessed_wasm(&vfs)?;
+    let mut component = webrogue_object_compiler::extract_unprocessed_wasm(vfs)?;
 
     if !vfs.is_wrapp() {
         let tmp_file_1 = tempfile::NamedTempFile::new()?;
