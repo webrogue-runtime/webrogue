@@ -24,7 +24,7 @@ fn main(wrapp_path: String, persistent_path: String) -> anyhow::Result<()> {
                 .run(),
             )
         },
-        Some(true),
+        vulkan_rendering_requirement,
     )?
 }
 
