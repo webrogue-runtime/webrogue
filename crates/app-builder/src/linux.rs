@@ -10,9 +10,7 @@ use webrogue_object_compiler::{AotSymbol, Target, compile_wrapp_to_object};
 use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive};
 
 use crate::{
-    aot_artifacts::{
-        AotArtifactType, GraphicsPresence, LinuxArchLibC, VulkanPresence, WebGPUPresence,
-    },
+    aot_artifacts::{AotArtifactType, LinuxArchLibC},
     licenses_variant,
     link::{link_linux_glibc, link_linux_musl},
 };
@@ -87,34 +85,18 @@ pub fn build_linux(
 ) -> anyhow::Result<()> {
     let vfs = VFS::build_from_path(wrapp_file_path)?;
 
-    let config = vfs.config();
+    let (wasm, graphics_requirements) = step("Processing WASM code".to_owned(), || {
+        crate::utils::process_wasm(&vfs, true)
+    })?;
 
-    let graphics = if config.any_rendering_requirement() {
-        Some(GraphicsPresence {
-            vulkan: if config
-                .vulkan_rendering_requirement()
-                .to_bool_option()
-                .unwrap_or(true)
-            {
-                VulkanPresence::Enabled
-            } else {
-                VulkanPresence::Disabled
-            },
-            webgpu: if config.webgpu_rendering_requirement().to_bool() {
-                WebGPUPresence::Enabled
-            } else {
-                WebGPUPresence::Disabled
-            },
-        })
+    let graphics = if graphics_requirements.gfx {
+        Some(graphics_requirements.into())
     } else {
         None
     };
-    let licenses_variant = licenses_variant(graphics);
-    let gfx_allowed = config.any_rendering_requirement();
 
-    let wasm = step("Processing WASM code".to_owned(), || {
-        crate::utils::process_wasm(wrapp_file_path)
-    })?;
+    let licenses_variant = licenses_variant(graphics);
+
     let arch_libc = LinuxArchLibC { arch, libc };
     let common_artifacts_dir = AotArtifactType::LinuxCommon(arch_libc).dir_path()?;
     let artifacts_dir = AotArtifactType::Linux(arch_libc, graphics).dir_path()?;
@@ -130,7 +112,6 @@ pub fn build_linux(
                     cache,
                     false,
                     AotSymbol::Guest,
-                    gfx_allowed,
                 )
             })?;
             step("Linking native binary".to_owned(), || {
@@ -154,7 +135,6 @@ pub fn build_linux(
                     cache,
                     false,
                     AotSymbol::Guest,
-                    gfx_allowed,
                 )
             })?;
             step("Linking native binary".to_owned(), || {

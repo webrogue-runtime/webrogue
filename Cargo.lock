@@ -8802,9 +8802,9 @@ dependencies = [
  "tracing",
  "webrogue-common",
  "webrogue-gfx",
- "webrogue-gfx-winit",
  "webrogue-hub-client",
  "webrogue-vfs",
+ "webrogue-wasm-processing",
  "webrogue-wasmtime",
  "webrtc",
  "winit",
@@ -9016,6 +9016,7 @@ dependencies = [
  "wac-graph",
  "wasm-encoder 0.258.3",
  "wasmparser 0.258.3",
+ "webrogue-common",
 ]
 
 [[package]]
@@ -9089,6 +9090,7 @@ dependencies = [
  "serde_json",
  "webrogue-icons",
  "webrogue-vfs",
+ "webrogue-wasm-processing",
  "wit-bindgen 0.62.0",
 ]
 

@@ -19,14 +19,17 @@ impl InternalCommands {
                 target,
             } => {
                 let target = webrogue_object_compiler::Target::from_name(target)?;
-                let wasm = crate::utils::process_wasm(wrapp_path)?;
+                let wasm = crate::utils::process_wasm(
+                    &webrogue_vfs::VFS::build_from_path(wrapp_path)?,
+                    true,
+                )?
+                .0;
                 let object_file = webrogue_object_compiler::compile_wrapp_to_object(
                     &wasm,
                     target,
                     None,
                     true,
                     webrogue_object_compiler::AotSymbol::Guest,
-                    true,
                 )?;
                 let aot_file = crate::link::link_android(
                     object_file,

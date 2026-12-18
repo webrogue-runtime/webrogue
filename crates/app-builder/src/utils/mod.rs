@@ -6,7 +6,9 @@ use std::{
     time::Duration,
 };
 
+use webrogue_common::GraphicsRequirements;
 use webrogue_vfs::VFS;
+use webrogue_wasm_processing::analyze;
 
 pub fn copy_dir_recursive(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> std::io::Result<()> {
     std::fs::create_dir_all(&dst)?;
@@ -64,9 +66,11 @@ pub fn lock_build_dir(build_dir: Option<&Path>, prefix: &str) -> anyhow::Result<
     }
 }
 
-pub fn process_wasm(wrapp_file_path: &Path) -> anyhow::Result<Vec<u8>> {
-    let vfs = VFS::build_from_path(wrapp_file_path)?;
-    let mut component = webrogue_object_compiler::extract_unprocessed_wasm(&vfs)?;
+pub fn process_wasm(
+    vfs: &VFS,
+    vulkan_supported: bool,
+) -> anyhow::Result<(Vec<u8>, GraphicsRequirements)> {
+    let mut component = webrogue_object_compiler::extract_unprocessed_wasm(vfs)?;
 
     if !vfs.is_wrapp() {
         let tmp_file_1 = tempfile::NamedTempFile::new()?;
@@ -84,5 +88,12 @@ pub fn process_wasm(wrapp_file_path: &Path) -> anyhow::Result<Vec<u8>> {
         });
     }
 
-    webrogue_wasm_processing::compose(component)
+    let component = webrogue_wasm_processing::compose(component)?;
+
+    let graphics_requirements = analyze(
+        &component,
+        vfs.config().vulkan_rendering_requirement().to_bool_option(),
+        vulkan_supported,
+    )?;
+    Ok((component, graphics_requirements))
 }

@@ -7,11 +7,7 @@ use webrogue_vfs::{
     ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, config::SoftRequirement,
 };
 
-use crate::{
-    aot_artifacts::{AotArtifactType, GraphicsPresence, VulkanPresence, WebGPUPresence},
-    licenses_variant,
-    utils::copy_dir_recursive,
-};
+use crate::{aot_artifacts::AotArtifactType, licenses_variant, utils::copy_dir_recursive};
 
 mod build;
 mod icons;
@@ -58,8 +54,6 @@ pub fn run(args: XcodeArgs, command: &XcodeCommands) -> anyhow::Result<()> {
 
     let is_simulator_supported =
         wrapp_config.vulkan_rendering_requirement() != SoftRequirement::Required;
-
-    let gfx_allowed = wrapp_config.any_rendering_requirement();
 
     if old_stamp.as_ref().map(|stamp| &stamp.template_id) != Some(&template_id)
         || old_config != Some(&wrapp_config)
@@ -141,33 +135,15 @@ WEBROGUE_APPLICATION_VERSION = {}
         anyhow::Ok(())
     })?;
 
-    let wasm = step("Processing WASM code".to_owned(), || {
-        crate::utils::process_wasm(&args.wrapp_path)
+    let (wasm, graphics_requirements) = step("Processing WASM code".to_owned(), || {
+        crate::utils::process_wasm(&vfs, true)
     })?;
-
-    let any_vulkan_needed = wrapp_config
-        .vulkan_rendering_requirement()
-        .to_bool_option()
-        .unwrap_or(true);
-
-    let webgpu_needed = wrapp_config.webgpu_rendering_requirement().to_bool();
-
-    let graphics = GraphicsPresence {
-        vulkan: if any_vulkan_needed {
-            VulkanPresence::Enabled
-        } else {
-            VulkanPresence::Disabled
-        },
-        webgpu: if webgpu_needed {
-            WebGPUPresence::Enabled
-        } else {
-            WebGPUPresence::Disabled
-        },
-    };
 
     std::fs::write(
         args.build_dir.join("THIRD_PARTY_LICENSES.txt"),
-        webrogue_licenses::aot_third_party_licenses(licenses_variant(Some(graphics))),
+        webrogue_licenses::aot_third_party_licenses(licenses_variant(Some(
+            graphics_requirements.into(),
+        ))),
     )?;
 
     match command {
@@ -177,7 +153,6 @@ WEBROGUE_APPLICATION_VERSION = {}
                 &wasm,
                 &args.build_dir,
                 args.cache.as_deref(),
-                gfx_allowed,
             )?;
             build::build(
                 &args.build_dir,
@@ -194,13 +169,7 @@ WEBROGUE_APPLICATION_VERSION = {}
             } else {
                 types::Destination::Ios
             };
-            object::compile(
-                destination,
-                &wasm,
-                &args.build_dir,
-                args.cache.as_deref(),
-                gfx_allowed,
-            )?;
+            object::compile(destination, &wasm, &args.build_dir, args.cache.as_deref())?;
             build::build(
                 &args.build_dir,
                 config.unwrap_or(types::Configuration::ReleaseLocal),
@@ -213,14 +182,12 @@ WEBROGUE_APPLICATION_VERSION = {}
                 &wasm,
                 &args.build_dir,
                 args.cache.as_deref(),
-                gfx_allowed,
             )?;
             object::compile(
                 types::Destination::Ios,
                 &wasm,
                 &args.build_dir,
                 args.cache.as_deref(),
-                gfx_allowed,
             )?;
             if is_simulator_supported {
                 object::compile(
@@ -228,7 +195,6 @@ WEBROGUE_APPLICATION_VERSION = {}
                     &wasm,
                     &args.build_dir,
                     args.cache.as_deref(),
-                    gfx_allowed,
                 )?;
             } else {
                 webrogue_cli_goodies::warning(NO_VULKAN_ON_SIM_ERROR);
@@ -242,7 +208,7 @@ WEBROGUE_APPLICATION_VERSION = {}
     }
 
     crate::write_third_party_licenses_for_variant(
-        licenses_variant(Some(graphics)),
+        licenses_variant(Some(graphics_requirements.into())),
         args.license_path.as_deref(),
         true,
     )?;

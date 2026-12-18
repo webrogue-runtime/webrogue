@@ -10,7 +10,6 @@ pub fn compile(
     wasm: &[u8],
     build_dir: &Path,
     cache: Option<&Path>,
-    gfx_allowed: bool,
 ) -> anyhow::Result<()> {
     let aot_dir = build_dir.join("aot");
     match destination {
@@ -22,7 +21,6 @@ pub fn compile(
                     cache,
                     false,
                     AotSymbol::Guest,
-                    gfx_allowed,
                 )?;
                 std::fs::write(aot_dir.join("aot.x86_64.macosx.o"), object_file)?;
                 anyhow::Ok(())
@@ -34,7 +32,6 @@ pub fn compile(
                     cache,
                     false,
                     AotSymbol::Guest,
-                    gfx_allowed,
                 )?;
                 std::fs::write(aot_dir.join("aot.arm64.macosx.o"), object_file)?;
                 anyhow::Ok(())
@@ -48,7 +45,6 @@ pub fn compile(
                     cache,
                     false,
                     AotSymbol::Guest,
-                    gfx_allowed,
                 )?;
                 std::fs::write(aot_dir.join("aot.arm64.iphoneos.o"), object_file)?;
                 anyhow::Ok(())
@@ -64,7 +60,6 @@ pub fn compile(
                         cache,
                         false,
                         AotSymbol::Guest,
-                        gfx_allowed,
                     )?;
                     std::fs::write(aot_dir.join("aot.arm64.iphonesimulator.o"), object_file)?;
                     anyhow::Ok(())
@@ -79,7 +74,6 @@ pub fn compile(
                         cache,
                         false,
                         AotSymbol::Guest,
-                        gfx_allowed,
                     )?;
                     std::fs::write(aot_dir.join("aot.x86_64.iphonesimulator.o"), object_file)?;
                     anyhow::Ok(())

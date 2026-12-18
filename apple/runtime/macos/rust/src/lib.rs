@@ -4,27 +4,42 @@ fn main(wrapp_path: String, persistent_path: String) -> anyhow::Result<()> {
     let vfs = webrogue_vfs::VFS::build_from_path(&wrapp_path)?;
     let vulkan_rendering_requirement = vfs.config().vulkan_rendering_requirement().to_bool_option();
     let persistent_path = PathBuf::from(persistent_path);
+    let graphics_requirements = webrogue_wasmtime::GraphicsRequirements {
+        gfx: true,
+        webgpu: true,
+        vulkan: true,
+        software_rendering: true,
+    };
 
     webrogue_gfx_winit::SimpleWinitBuilder::with_default_event_loop()?.run(
         move |gfx_system| {
             webrogue_wasmtime::block_on_default_executor(async move {
                 #[cfg(feature = "runner")]
-                return webrogue_wasmtime::Runtime::new(vfs, &persistent_path)
-                    .use_gfx(gfx_system)
-                    .aot()
-                    .run()
-                    .await;
+                return webrogue_wasmtime::Runtime::new(
+                    vfs,
+                    &persistent_path,
+                    graphics_requirements,
+                )
+                .use_gfx(gfx_system)
+                .aot()
+                .run()
+                .await;
                 #[cfg(feature = "runtime")]
-                return webrogue_wasmtime::Runtime::new(vfs, &persistent_path)
-                    .use_gfx(gfx_system)
-                    .jit()
-                    .run()
-                    .await;
+                return webrogue_wasmtime::Runtime::new(
+                    vfs,
+                    &persistent_path,
+                    graphics_requirements,
+                )
+                .use_gfx(gfx_system)
+                .jit()
+                .run()
+                .await;
                 #[cfg(all(not(feature = "runner"), not(feature = "runtime")))]
                 {
                     let _ = gfx_system;
                     let _ = vfs;
                     let _ = persistent_path;
+                    let _ = graphics_requirements;
                     Ok(())
                 }
             })

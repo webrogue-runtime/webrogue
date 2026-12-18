@@ -9,11 +9,7 @@ use webrogue_cli_goodies::step;
 use webrogue_object_compiler::{AotSymbol, Target, compile_wrapp_to_object};
 use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive};
 
-use crate::{
-    aot_artifacts::{AotArtifactType, GraphicsPresence, VulkanPresence, WebGPUPresence},
-    licenses_variant,
-    link::link_windows_msvc,
-};
+use crate::{aot_artifacts::AotArtifactType, licenses_variant, link::link_windows_msvc};
 
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
 pub enum WindowsArch {
@@ -77,34 +73,20 @@ pub fn build(
 ) -> anyhow::Result<()> {
     let vfs = VFS::build_from_path(wrapp_file_path)?;
 
-    let config = vfs.config();
-    let icons_config = webrogue_icons::IconsData::from_vfs(&vfs)?;
-    let graphics = if config.any_rendering_requirement() {
-        Some(GraphicsPresence {
-            vulkan: if config
-                .vulkan_rendering_requirement()
-                .to_bool_option()
-                .unwrap_or(true)
-            {
-                VulkanPresence::Enabled
-            } else {
-                VulkanPresence::Disabled
-            },
-            webgpu: if config.webgpu_rendering_requirement().to_bool() {
-                WebGPUPresence::Enabled
-            } else {
-                WebGPUPresence::Disabled
-            },
-        })
+    let (wasm, graphics_requirements) = step("Processing WASM code".to_owned(), || {
+        crate::utils::process_wasm(&vfs, true)
+    })?;
+
+    let graphics = if graphics_requirements.gfx {
+        Some(graphics_requirements.into())
     } else {
         None
     };
 
+    let icons_config = webrogue_icons::IconsData::from_vfs(&vfs)?;
+
     let licenses_variant = licenses_variant(graphics);
 
-    let wasm = step("Processing WASM code".to_owned(), || {
-        crate::utils::process_wasm(wrapp_file_path)
-    })?;
     let object_file = step("Compiling AOT object".to_owned(), || {
         compile_wrapp_to_object(
             &wasm,
@@ -115,7 +97,6 @@ pub fn build(
             cache,
             false,
             AotSymbol::Guest,
-            config.any_rendering_requirement(),
         )
     })?;
 

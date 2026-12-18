@@ -100,7 +100,9 @@ impl RealVFS {
         {
             main_path.push(part);
         }
-        paths.insert(MAIN_WASM_VFS_PATH.to_string(), main_path);
+        if main_path.exists() {
+            paths.insert(MAIN_WASM_VFS_PATH.to_string(), main_path);
+        }
 
         for (vfs_path, icon_config) in [
             (
