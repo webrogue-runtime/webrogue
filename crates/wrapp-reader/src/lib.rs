@@ -23,7 +23,7 @@ fn extract_config(vfs: VFS) -> anyhow::Result<vscode::example::types::AnalyzeOut
     let config = vfs.config();
     let icons_data = IconsData::from_vfs(&vfs)?;
 
-    let wasm_analyze = analyze_wasm(&vfs, &config).map_err(|e| format!("{:#}", e));
+    let wasm_analyze = analyze_wasm(&vfs, config).map_err(|e| format!("{:#}", e));
 
     let android_light_icon_bytes = &icons_data.light_bytes;
     let android_light_icon_config = &icons_data.light_config;
@@ -63,7 +63,7 @@ fn extract_config(vfs: VFS) -> anyhow::Result<vscode::example::types::AnalyzeOut
         )?)?,
         android_app_id: config.android_app_id(),
         android_version_code: config.android_version_code()?,
-        wasm_analyze: wasm_analyze,
+        wasm_analyze,
     })
 }
 

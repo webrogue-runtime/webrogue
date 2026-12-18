@@ -8802,7 +8802,6 @@ dependencies = [
  "tracing",
  "webrogue-common",
  "webrogue-gfx",
- "webrogue-gfx-winit",
  "webrogue-hub-client",
  "webrogue-vfs",
  "webrogue-wasm-processing",
