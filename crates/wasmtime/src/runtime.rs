@@ -11,6 +11,7 @@ pub use jit::*;
 use wasmtime::component::Component;
 use wasmtime::error::Context;
 use wasmtime_wasi::p3::bindings::Command;
+use webrogue_common::GraphicsRequirements;
 #[cfg(feature = "webgpu")]
 use webrogue_gfx::webgpu::{
     Global as WGPUGlobal, InstanceDescriptor as WGPUInstanceDescriptor, WasiWebGpuOptions,
@@ -23,6 +24,7 @@ use crate::wasi_clocks::{self, WasiClocks};
 pub struct Runtime {
     #[cfg(feature = "gfx")]
     gfx_system: Option<webrogue_gfx::System>,
+    graphics_requirements: GraphicsRequirements,
     vfs: VFS,
     persistent_dir: PathBuf,
     #[cfg(feature = "debug")]
@@ -32,10 +34,15 @@ pub struct Runtime {
 }
 
 impl Runtime {
-    pub fn new(vfs: VFS, persistent_dir: &Path) -> Self {
+    pub fn new(
+        vfs: VFS,
+        persistent_dir: &Path,
+        graphics_requirements: GraphicsRequirements,
+    ) -> Self {
         Runtime {
             #[cfg(feature = "gfx")]
             gfx_system: None,
+            graphics_requirements,
             vfs,
             persistent_dir: persistent_dir.to_path_buf(),
             #[cfg(feature = "debug")]
@@ -86,24 +93,21 @@ async fn run_component(
     component: Component,
 ) -> anyhow::Result<()> {
     let wrapp_config = runtime.vfs.config();
-
-    #[cfg(feature = "gfx")]
-    let enable_webgpu = wrapp_config.webgpu_rendering_requirement().to_bool();
-
     let mut linker = wasmtime::component::Linker::new(&engine);
     wasmtime_wasi::p3::add_to_linker(&mut linker)?;
     wasi_clocks::add_to_linker(&mut linker)?;
-    if wrapp_config.any_rendering_requirement() {
+    webrogue_vfs::add_to_linker(&mut linker)?;
+    if runtime.graphics_requirements.gfx {
         #[cfg(feature = "gfx")]
         if runtime.gfx_system.is_some() {
-            webrogue_gfx::add_to_linker(&mut linker, enable_webgpu)?;
+            webrogue_gfx::add_to_linker(&mut linker, runtime.graphics_requirements.webgpu)?;
         } else {
             anyhow::bail!("Graphics support is required but runtime.gfx_system is not supplied")
         }
         #[cfg(not(feature = "gfx"))]
         anyhow::bail!("Graphics support is required but disabled at compile time")
     }
-    webrogue_vfs::add_to_linker(&mut linker)?;
+
     let mut wasi_ctx_builder = wasmtime_wasi::WasiCtx::builder();
 
     wasi_ctx_builder
@@ -167,28 +171,29 @@ async fn run_component(
     }
 
     #[cfg(feature = "webgpu")]
-    let (webgpu_instance, webgpu_options, webgpu_poll_notifier) = if enable_webgpu {
-        let webgpu_instance = std::sync::Arc::new(WGPUGlobal::new(
-            "webrogue",
-            WGPUInstanceDescriptor::new_without_display_handle_from_env(),
-            None,
-        ));
-        (
-            Some(webgpu_instance.clone()),
-            Some(WasiWebGpuOptions::default()),
-            Some(
-                webrogue_gfx::webgpu::spawn_poll_devices_thread(
-                    webgpu_instance,
-                    webrogue_gfx::webgpu::PollDevicesConfig {
-                        interval: std::time::Duration::from_nanos(10000),
-                    },
-                )?
-                .0,
-            ),
-        )
-    } else {
-        (None, None, None)
-    };
+    let (webgpu_instance, webgpu_options, webgpu_poll_notifier) =
+        if runtime.graphics_requirements.webgpu {
+            let webgpu_instance = std::sync::Arc::new(WGPUGlobal::new(
+                "webrogue",
+                WGPUInstanceDescriptor::new_without_display_handle_from_env(),
+                None,
+            ));
+            (
+                Some(webgpu_instance.clone()),
+                Some(WasiWebGpuOptions::default()),
+                Some(
+                    webrogue_gfx::webgpu::spawn_poll_devices_thread(
+                        webgpu_instance,
+                        webrogue_gfx::webgpu::PollDevicesConfig {
+                            interval: std::time::Duration::from_nanos(10000),
+                        },
+                    )?
+                    .0,
+                ),
+            )
+        } else {
+            (None, None, None)
+        };
 
     let state = State {
         #[cfg(feature = "gfx")]
@@ -207,7 +212,7 @@ async fn run_component(
     let mut store = wasmtime::Store::new(&engine, state);
 
     #[cfg(feature = "gfx")]
-    {
+    if runtime.graphics_requirements.vulkan {
         #[cfg(not(target_os = "windows"))]
         unsafe {
             use wasmtime::unix::StoreExt;

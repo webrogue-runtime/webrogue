@@ -23,9 +23,7 @@ pub fn compile_wrapp_to_object(
     cache: Option<&Path>,
     export_dynamic: bool,
     symbol: AotSymbol,
-    gfx_allowed: bool,
 ) -> anyhow::Result<Vec<u8>> {
-    webrogue_wasm_processing::validate(wasm, gfx_allowed)?;
     let mut config = webrogue_wasmtime_common::aot_config();
     config.target(target.name())?;
     config.cranelift_opt_level(wasmtime::OptLevel::SpeedAndSize);

@@ -13,3 +13,11 @@ pub use slice::get_safe_range;
 pub use webrogue_dir::{
     aot_persistent_dir_path, cli_dir, persistent_dir, wrapp_persistent_dir_path,
 };
+
+#[derive(Clone, Copy)]
+pub struct GraphicsRequirements {
+    pub gfx: bool,
+    pub webgpu: bool,
+    pub vulkan: bool,
+    pub software_rendering: bool,
+}

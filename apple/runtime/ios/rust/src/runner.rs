@@ -9,10 +9,19 @@ fn main(wrapp_path: String, persistent_path: String) -> anyhow::Result<()> {
     webrogue_gfx_winit::SimpleWinitBuilder::with_default_event_loop()?.run(
         move |gfx_system| {
             webrogue_wasmtime::block_on_default_executor(
-                webrogue_wasmtime::Runtime::new(vfs, &persistent_dir)
-                    .use_gfx(gfx_system)
-                    .aot()
-                    .run(),
+                webrogue_wasmtime::Runtime::new(
+                    vfs,
+                    &persistent_dir,
+                    webrogue_wasmtime::GraphicsRequirements {
+                        gfx: true,
+                        webgpu: true,
+                        vulkan: true,
+                        software_rendering: true,
+                    },
+                )
+                .use_gfx(gfx_system)
+                .aot()
+                .run(),
             )
         },
         vulkan_rendering_requirement,

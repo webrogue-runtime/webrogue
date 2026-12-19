@@ -60,7 +60,6 @@ impl InternalCommand {
                     None,
                     false,
                     webrogue_object_compiler::AotSymbol::Guest,
-                    true,
                 )?;
                 std::fs::write(out_path, object_file)?;
                 Ok(())

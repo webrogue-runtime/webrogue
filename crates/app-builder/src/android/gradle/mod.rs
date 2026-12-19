@@ -9,10 +9,10 @@ use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, conf
 
 use crate::{
     android::Signing,
-    aot_artifacts::{AotArtifactType, GraphicsPresence, VulkanPresence, WebGPUPresence},
+    aot_artifacts::AotArtifactType,
     licenses_variant,
     link::link_android,
-    utils::copy_dir_recursive,
+    utils::{copy_dir_recursive, process_wasm},
 };
 
 mod icons;
@@ -33,29 +33,17 @@ pub fn build(
     let vfs = VFS::build_from_path(container_path)?;
     let config = vfs.config().clone();
 
-    let graphics = GraphicsPresence {
-        vulkan: if config
-            .vulkan_rendering_requirement()
-            .to_bool_option()
-            .unwrap_or(true)
-        {
-            VulkanPresence::Enabled
-        } else {
-            VulkanPresence::Disabled
-        },
-        webgpu: if config.webgpu_rendering_requirement().to_bool() {
-            WebGPUPresence::Enabled
-        } else {
-            WebGPUPresence::Disabled
-        },
-    };
-    let gfx_allowed = config.any_rendering_requirement();
+    let (wasm, graphics_requirements) = step("Processing WASM code".to_owned(), || {
+        process_wasm(&vfs, true)
+    })?;
 
     let gradle_artifacts_dir = AotArtifactType::AndroidGradle.dir_path()?;
     let mut archs_and_artifacts_dirs = BTreeMap::new();
     for arch in archs {
-        archs_and_artifacts_dirs
-            .insert(*arch, AotArtifactType::Android(*arch, graphics).dir_path()?);
+        archs_and_artifacts_dirs.insert(
+            *arch,
+            AotArtifactType::Android(*arch, graphics_requirements.into()).dir_path()?,
+        );
     }
 
     let template_id = std::fs::read(gradle_artifacts_dir.join("template_id"))?;
@@ -95,7 +83,9 @@ pub fn build(
 
     std::fs::write(
         assets_path.join("THIRD_PARTY_LICENSES.txt"),
-        webrogue_licenses::aot_third_party_licenses(licenses_variant(Some(graphics))),
+        webrogue_licenses::aot_third_party_licenses(licenses_variant(Some(
+            graphics_requirements.into(),
+        ))),
     )?;
 
     let icons_stamp = icons::build(
@@ -125,10 +115,6 @@ pub fn build(
         }
     }
 
-    let wasm = step("Processing WASM code".to_owned(), || {
-        crate::utils::process_wasm(container_path)
-    })?;
-
     for (arch, artifacts_dir) in &archs_and_artifacts_dirs {
         let jni_libs_abi_dir = jni_libs_dir.join(arch.abi());
 
@@ -151,7 +137,6 @@ pub fn build(
                 cache.map(AsRef::as_ref),
                 true,
                 AotSymbol::Guest,
-                gfx_allowed,
             )
         })?;
 
@@ -175,7 +160,7 @@ pub fn build(
     }
 
     crate::write_third_party_licenses_for_variant(
-        licenses_variant(Some(graphics)),
+        licenses_variant(Some(graphics_requirements.into())),
         license_path,
         true,
     )?;

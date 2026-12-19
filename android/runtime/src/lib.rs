@@ -25,6 +25,12 @@ fn android_main(app: android_activity::AndroidApp) {
 
     #[cfg(feature = "runner")]
     {
+        let graphics_requirements = webrogue_common::GraphicsRequirements {
+            gfx: true,
+            webgpu: cfg!(feature = "webgpu"),
+            vulkan: cfg!(feature = "vulkan"),
+            software_rendering: true,
+        };
         use std::{ffi::CString, str::FromStr as _};
         let asset: ndk::asset::OpenedFileDescriptor = app
             .asset_manager()
@@ -47,7 +53,7 @@ fn android_main(app: android_activity::AndroidApp) {
         let result = gfx_builder.run(
             move |gfx_system| {
                 webrogue_wasmtime::block_on_default_executor(
-                    webrogue_wasmtime::Runtime::new(vfs, &data_dir)
+                    webrogue_wasmtime::Runtime::new(vfs, &data_dir, graphics_requirements)
                         .use_gfx(gfx_system)
                         .aot()
                         .run(),

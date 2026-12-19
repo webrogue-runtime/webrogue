@@ -1,7 +1,9 @@
 use anyhow::Context;
 use clap::Args;
 use std::{path::PathBuf, thread, time::Duration};
-use webrogue_vfs::VFS;
+use webrogue_common::GraphicsRequirements;
+use webrogue_vfs::{MAIN_WASM_VFS_PATH, VFS};
+use webrogue_wasm_processing::analyze;
 
 #[derive(Args, Debug, Clone)]
 pub struct RunCommand {
@@ -39,7 +41,17 @@ impl RunCommand {
         let gdb_port = self.gdb_port;
         let optimized = self.optimized;
 
-        if config.any_rendering_requirement() {
+        let wasm = vfs
+            .read_as_vec(MAIN_WASM_VFS_PATH)
+            .map_err(|_| anyhow::anyhow!("WASM code is missing"))?;
+
+        let graphics_requirements = analyze(
+            &wasm,
+            config.vulkan_rendering_requirement().to_bool_option(),
+            true,
+        )?;
+
+        if graphics_requirements.gfx {
             let vulkan_rendering_requirement =
                 config.vulkan_rendering_requirement().to_bool_option();
 
@@ -85,12 +97,28 @@ impl RunCommand {
 
             gfx_builder.run(
                 move |gfx_system| -> anyhow::Result<()> {
-                    run_real(cache, vfs, config, gdb_port, optimized, Some(gfx_system))
+                    run_real(
+                        cache,
+                        vfs,
+                        config,
+                        gdb_port,
+                        optimized,
+                        Some(gfx_system),
+                        graphics_requirements,
+                    )
                 },
                 vulkan_rendering_requirement,
             )??;
         } else {
-            run_real(cache, vfs, config, gdb_port, optimized, None)?;
+            run_real(
+                cache,
+                vfs,
+                config,
+                gdb_port,
+                optimized,
+                None,
+                graphics_requirements,
+            )?;
         }
 
         Ok(())
@@ -104,6 +132,7 @@ fn run_real(
     gdb_port: Option<u16>,
     optimized: bool,
     gfx_system: Option<webrogue_gfx::System>,
+    graphics_requirements: GraphicsRequirements,
 ) -> Result<(), anyhow::Error> {
     webrogue_wasmtime::block_on_default_executor(async {
         let persistent_path = webrogue_common::wrapp_persistent_dir_path(
@@ -111,7 +140,8 @@ fn run_real(
             &config.id,
         );
 
-        let mut runtime = webrogue_wasmtime::Runtime::new(vfs, &persistent_path);
+        let mut runtime =
+            webrogue_wasmtime::Runtime::new(vfs, &persistent_path, graphics_requirements);
         if let Some(gfx_system) = gfx_system {
             runtime = runtime.use_gfx(gfx_system);
         }

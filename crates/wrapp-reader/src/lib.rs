@@ -3,9 +3,9 @@ use std::io::Cursor;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use image::DynamicImage;
 use webrogue_icons::{IconsData, background_image, insetted_foreground_image};
-use webrogue_vfs::VFS;
+use webrogue_vfs::{MAIN_WASM_VFS_PATH, VFS, config::Config};
 
-use crate::vscode::example::types::Requirement;
+use crate::vscode::example::types::{Requirement, WasmAnalyzeOutput};
 
 wit_bindgen::generate!({
     world: "wrapp-reader",
@@ -14,19 +14,16 @@ wit_bindgen::generate!({
 struct WRAPPReader;
 
 impl Guest for WRAPPReader {
-    fn analyze(i: AnalyzeInput) -> AnalyzeOutputResult {
-        let result: anyhow::Result<vscode::example::types::AnalyzeOutput> =
-            (|| extract_config(VFS::build_from_path(&i.path)?))();
-        match result {
-            Ok(output) => AnalyzeOutputResult::Success(output),
-            Err(e) => AnalyzeOutputResult::Error(format!("{:#}", e)),
-        }
+    fn analyze(i: AnalyzeInput) -> Result<AnalyzeOutput, String> {
+        (|| extract_config(VFS::build_from_path(&i.path)?))().map_err(|e| format!("{:#}", e))
     }
 }
 
 fn extract_config(vfs: VFS) -> anyhow::Result<vscode::example::types::AnalyzeOutput> {
     let config = vfs.config();
     let icons_data = IconsData::from_vfs(&vfs)?;
+
+    let wasm_analyze = analyze_wasm(&vfs, config).map_err(|e| format!("{:#}", e));
 
     let android_light_icon_bytes = &icons_data.light_bytes;
     let android_light_icon_config = &icons_data.light_config;
@@ -64,34 +61,51 @@ fn extract_config(vfs: VFS) -> anyhow::Result<vscode::example::types::AnalyzeOut
             android_dark_icon_config,
             1024,
         )?)?,
-        vulkan_rendering_requirement: map_soft_rendering_requirement(
-            config.vulkan_rendering_requirement(),
-        ),
-        software_rendering_requirement: map_hard_rendering_requirement(
-            config.software_rendering_requirement(),
-        ),
         android_app_id: config.android_app_id(),
         android_version_code: config.android_version_code()?,
+        wasm_analyze,
     })
 }
 
-fn map_soft_rendering_requirement(
-    rendering_requirement: webrogue_vfs::config::SoftRequirement,
-) -> Requirement {
-    match rendering_requirement {
-        webrogue_vfs::config::SoftRequirement::Disabled => Requirement::Disabled,
-        webrogue_vfs::config::SoftRequirement::Optional => Requirement::Optional,
-        webrogue_vfs::config::SoftRequirement::Required => Requirement::Required,
+fn analyze_wasm(vfs: &VFS, config: &Config) -> anyhow::Result<WasmAnalyzeOutput> {
+    fn map_hard_requirement(enabled: bool) -> Requirement {
+        if enabled {
+            Requirement::Required
+        } else {
+            Requirement::Disabled
+        }
     }
-}
 
-fn map_hard_rendering_requirement(
-    rendering_requirement: webrogue_vfs::config::HardRequirement,
-) -> Requirement {
-    match rendering_requirement {
-        webrogue_vfs::config::HardRequirement::Disabled => Requirement::Disabled,
-        webrogue_vfs::config::HardRequirement::Required => Requirement::Required,
-    }
+    let wasm = vfs
+        .read_as_vec(MAIN_WASM_VFS_PATH)
+        .map_err(|_| anyhow::anyhow!("WASM code is missing"))?;
+
+    let output = webrogue_wasm_processing::analyze(
+        &wasm,
+        config.vulkan_rendering_requirement().to_bool_option(),
+        true,
+    )?;
+    let vulkan_rendering_requirement = if output.vulkan {
+        if webrogue_wasm_processing::analyze(
+            &wasm,
+            config.vulkan_rendering_requirement().to_bool_option(),
+            false,
+        )
+        .is_ok()
+        {
+            Requirement::Optional
+        } else {
+            Requirement::Required
+        }
+    } else {
+        Requirement::Disabled
+    };
+    Ok(WasmAnalyzeOutput {
+        any_rendering_requirement: map_hard_requirement(output.gfx),
+        vulkan_rendering_requirement,
+        software_rendering_requirement: map_hard_requirement(output.software_rendering),
+        webgpu_rendering_requirement: map_hard_requirement(output.webgpu),
+    })
 }
 
 fn as_data_url(image: &DynamicImage) -> anyhow::Result<String> {

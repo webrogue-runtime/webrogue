@@ -2,6 +2,7 @@
 mod runtime;
 #[cfg(any(feature = "jit", feature = "aot"))]
 pub use runtime::*;
+pub use webrogue_common::GraphicsRequirements;
 #[cfg(feature = "debug")]
 pub use webrogue_debugger as debugger;
 mod wasi_clocks;

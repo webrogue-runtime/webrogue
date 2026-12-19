@@ -2,6 +2,8 @@
 use std::path::Path;
 use std::{path::PathBuf, str::FromStr};
 
+use webrogue_common::GraphicsRequirements;
+
 use crate::{
     android::AndroidArch,
     linux::{LibC, LinuxArch},
@@ -51,6 +53,23 @@ impl GraphicsPresence {
             self.vulkan.artifact_str(),
             self.webgpu.artifact_str()
         )
+    }
+}
+
+impl From<GraphicsRequirements> for GraphicsPresence {
+    fn from(value: GraphicsRequirements) -> Self {
+        GraphicsPresence {
+            vulkan: if value.vulkan {
+                VulkanPresence::Enabled
+            } else {
+                VulkanPresence::Disabled
+            },
+            webgpu: if value.webgpu {
+                WebGPUPresence::Enabled
+            } else {
+                WebGPUPresence::Disabled
+            },
+        }
     }
 }
 

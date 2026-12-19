@@ -159,10 +159,6 @@ impl JitRuntime {
                 webrogue_wasm_processing::optimize(&component, &tmp1, &tmp2)?.unwrap_or(component);
         }
         let component = webrogue_wasm_processing::compose(component)?;
-        webrogue_wasm_processing::validate(
-            &component,
-            self.base.vfs.config().any_rendering_requirement(),
-        )?;
         let component = wasmtime::component::Component::from_binary(&engine, &component)?;
         run_component(self.base, engine, component).await
     }

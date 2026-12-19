@@ -44,6 +44,8 @@ pub mod shadow_blob {
     }
 }
 
+pub const IS_VULKAN_ENABLED: bool = cfg!(feature = "vulkan");
+
 #[cfg(feature = "vulkan")]
 pub mod virgl {
     pub use webrogue_virgl::{ContextContainer, Renderer, SystemProxy};
