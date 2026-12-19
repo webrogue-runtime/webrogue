@@ -21,27 +21,42 @@ pub fn analyze(
         .map(|e| e.as_str())
         .collect::<BTreeSet<_>>();
 
-    for package in [
-        "wasi:cli/environment@0.3.0",
-        "wasi:cli/exit@0.3.0",
-        "wasi:cli/stderr@0.3.0",
-        "wasi:cli/stdin@0.3.0",
-        "wasi:cli/stdout@0.3.0",
-        "wasi:cli/terminal-input@0.3.0",
-        "wasi:cli/terminal-output@0.3.0",
-        "wasi:cli/terminal-stderr@0.3.0",
-        "wasi:cli/terminal-stdin@0.3.0",
-        "wasi:cli/terminal-stdout@0.3.0",
-        "wasi:cli/types@0.3.0",
-        "wasi:clocks/monotonic-clock@0.3.0",
-        "wasi:clocks/system-clock@0.3.0",
-        "wasi:clocks/types@0.3.0",
-        "wasi:filesystem/preopens@0.3.0",
-        "wasi:filesystem/types@0.3.0",
-        "wasi:random/random@0.3.0",
-        "webrogue:vfs/vfs",
-    ] {
-        imports.remove(package);
+    imports.remove("webrogue:vfs/vfs");
+
+    {
+        let wasi_packages = [
+            "wasi:cli/environment",
+            "wasi:cli/exit",
+            "wasi:cli/stderr",
+            "wasi:cli/stdin",
+            "wasi:cli/stdout",
+            "wasi:cli/terminal-input",
+            "wasi:cli/terminal-output",
+            "wasi:cli/terminal-stderr",
+            "wasi:cli/terminal-stdin",
+            "wasi:cli/terminal-stdout",
+            "wasi:cli/types",
+            "wasi:clocks/monotonic-clock",
+            "wasi:clocks/system-clock",
+            "wasi:clocks/types",
+            "wasi:filesystem/preopens",
+            "wasi:filesystem/types",
+            "wasi:random/random",
+            "wasi:sockets/ip-name-lookup",
+            "wasi:sockets/types",
+        ];
+        imports.retain(|package| {
+            let Some((package, version)) = package.split_once('@') else {
+                return true;
+            };
+            if !wasi_packages.contains(&package) {
+                return true;
+            }
+            if !version.starts_with("0.3.") {
+                return true;
+            }
+            false
+        });
     }
 
     let mut gfx_imported = false;

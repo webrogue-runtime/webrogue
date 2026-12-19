@@ -78,18 +78,6 @@ fn main() {
     let curated_dir = manifest_dir.join("licenses");
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
 
-    // Re-run when the graph or the curated texts change.
-    for rel in [
-        "../../Cargo.toml",
-        "../../Cargo.lock",
-        "../aot-lib/Cargo.toml",
-        "../licenses-gen/src/lib.rs",
-    ] {
-        println!(
-            "cargo:rerun-if-changed={}",
-            workspace_root.join(rel).display()
-        );
-    }
     if let Ok(entries) = std::fs::read_dir(&curated_dir) {
         for entry in entries.flatten() {
             println!("cargo:rerun-if-changed={}", entry.path().display());
