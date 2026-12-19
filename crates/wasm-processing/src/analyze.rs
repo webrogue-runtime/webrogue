@@ -52,7 +52,7 @@ pub fn analyze(
             if !wasi_packages.contains(&package) {
                 return true;
             }
-            if !version.starts_with("@0.3.") {
+            if !version.starts_with("0.3.") {
                 return true;
             }
             false
