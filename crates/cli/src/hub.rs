@@ -2,6 +2,7 @@ use std::{env::VarError, fmt::Display, path::PathBuf};
 
 use anyhow::Context;
 use clap::Subcommand;
+use webrogue_cli_goodies::{SpinnerType, step_async};
 use webrogue_hub_client::{api_base_path::http_api_url, openapi::models::device_info::Status};
 mod debug;
 #[cfg(feature = "hub-run")]
@@ -66,10 +67,6 @@ impl HubCommand {
                         let device = if let Some(device) = device {
                             device.clone()
                         } else {
-                            anyhow::ensure!(
-                                webrogue_cli_goodies::is_tty(),
-                                "No device has been specified. Use --device option or run in a terminal to select device interactively"
-                            );
                             select_device(&api_key).await.context("An error occurred while trying to select device interactively. Note that this step can be bypassed by specifying --device option")?
                         };
 
@@ -130,8 +127,10 @@ async fn select_device(api_key: &str) -> anyhow::Result<String> {
             let response = if let Some(response) = maybe_response.as_mut() {
                 response
             } else {
-                let response =
-                    webrogue_cli_goodies::step_async("Fetching device list".to_string(), async {
+                let response = step_async(
+                    "Fetching device list".to_string(),
+                    SpinnerType::Download,
+                    |_| async {
                         let mut configuration =
                             webrogue_hub_client::openapi::apis::configuration::Configuration::new();
                         configuration.bearer_access_token = Some(api_key.to_owned());
@@ -140,9 +139,10 @@ async fn select_device(api_key: &str) -> anyhow::Result<String> {
                             &configuration,
                         )
                         .await
-                    })
-                    .await
-                    .context("Unable to fetch list of devices")?;
+                    },
+                )
+                .await
+                .context("Unable to fetch list of devices")?;
 
                 maybe_response.insert(response)
             };

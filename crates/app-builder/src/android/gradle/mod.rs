@@ -3,7 +3,7 @@ use std::{
     io::Write,
     path::{Path, absolute},
 };
-use webrogue_cli_goodies::step;
+use webrogue_cli_goodies::{SpinnerType, step};
 use webrogue_object_compiler::{AotSymbol, compile_wrapp_to_object};
 use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, config::Config};
 
@@ -33,9 +33,11 @@ pub fn build(
     let vfs = VFS::build_from_path(container_path)?;
     let config = vfs.config().clone();
 
-    let (wasm, graphics_requirements) = step("Processing WASM code".to_owned(), || {
-        process_wasm(&vfs, true)
-    })?;
+    let (wasm, graphics_requirements) = step(
+        "Processing WASM code".to_owned(),
+        SpinnerType::WasmOpt,
+        |_| process_wasm(&vfs, true),
+    )?;
 
     let gradle_artifacts_dir = AotArtifactType::AndroidGradle.dir_path()?;
     let mut archs_and_artifacts_dirs = BTreeMap::new();
@@ -52,15 +54,19 @@ pub fn build(
     if old_stamp.as_ref().map(|stamp| &stamp.template_id) != Some(&template_id) {
         old_stamp = None;
 
-        step("(Re)creating Android Gradle project".to_owned(), || {
-            if build_dir.exists() {
-                anyhow::ensure!(build_dir.is_dir(), "build_dir can't be a file");
-                std::fs::remove_dir_all(build_dir)?; // TODO we need to somehow ensure user doesn't removes something important
-            }
+        step(
+            "(Re)creating Android Gradle project".to_owned(),
+            SpinnerType::Misc,
+            |_| {
+                if build_dir.exists() {
+                    anyhow::ensure!(build_dir.is_dir(), "build_dir can't be a file");
+                    std::fs::remove_dir_all(build_dir)?; // TODO we need to somehow ensure user doesn't removes something important
+                }
 
-            copy_dir_recursive(gradle_artifacts_dir.join("template"), build_dir)?;
-            anyhow::Ok(())
-        })?;
+                copy_dir_recursive(gradle_artifacts_dir.join("template"), build_dir)?;
+                anyhow::Ok(())
+            },
+        )?;
     }
 
     let assets_path = build_dir
@@ -71,15 +77,19 @@ pub fn build(
     if !std::fs::exists(assets_path.clone())? {
         std::fs::create_dir(assets_path.clone())?;
     };
-    step("Generating stripped WRAPP file".to_owned(), || {
-        archive_to_file(
-            &vfs,
-            assets_path.join("aot.swrapp"),
-            ArchiveOptions {
-                wasm: ArchiveWasmAction::Omit,
-            },
-        )
-    })?;
+    step(
+        "Generating stripped WRAPP file".to_owned(),
+        SpinnerType::Wrapp,
+        |_| {
+            archive_to_file(
+                &vfs,
+                assets_path.join("aot.swrapp"),
+                ArchiveOptions {
+                    wasm: ArchiveWasmAction::Omit,
+                },
+            )
+        },
+    )?;
 
     std::fs::write(
         assets_path.join("THIRD_PARTY_LICENSES.txt"),
@@ -124,32 +134,43 @@ pub fn build(
 
         step(
             format!("Extracting runtime library for {}", arch.abi()),
-            || {
+            SpinnerType::Misc,
+            |_| {
                 std::fs::copy(artifacts_dir.join("libwebrogue.so"), &runtime_lib_path)?;
                 anyhow::Ok(())
             },
         )?;
 
-        let object_file = step(format!("Compiling AOT object for {}", arch.abi()), || {
-            compile_wrapp_to_object(
-                &wasm,
-                arch.target(),
-                cache.map(AsRef::as_ref),
-                true,
-                AotSymbol::Guest,
-            )
-        })?;
+        let object_file = step(
+            format!("Compiling AOT object for {}", arch.abi()),
+            SpinnerType::Compile,
+            |_| {
+                compile_wrapp_to_object(
+                    &wasm,
+                    arch.target(),
+                    cache.map(AsRef::as_ref),
+                    true,
+                    AotSymbol::Guest,
+                )
+            },
+        )?;
 
-        step(format!("Linking native library for {}", arch.abi()), || {
-            let aot_file = link_android(object_file, *arch)?;
-            std::fs::write(jni_libs_abi_dir.join("libwebrogue_aot.so"), aot_file)?;
-            anyhow::Ok(())
-        })?;
+        step(
+            format!("Linking native library for {}", arch.abi()),
+            SpinnerType::Linking,
+            |_| {
+                let aot_file = link_android(object_file, *arch)?;
+                std::fs::write(jni_libs_abi_dir.join("libwebrogue_aot.so"), aot_file)?;
+                anyhow::Ok(())
+            },
+        )?;
     }
 
-    step("Building Android Gradle project".to_owned(), || {
-        gradle_build(sdk_env, java_home_env, build_dir, signing, output, config)
-    })?;
+    step(
+        "Building Android Gradle project".to_owned(),
+        SpinnerType::Misc,
+        |_| gradle_build(sdk_env, java_home_env, build_dir, signing, output, config),
+    )?;
 
     let new_stamp = types::Stamp {
         template_id,

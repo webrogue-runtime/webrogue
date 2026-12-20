@@ -3,6 +3,7 @@ use std::{fs::File, io::SeekFrom, path::PathBuf};
 use anyhow::Context as _;
 use clap::Subcommand;
 use tokio::io::{AsyncReadExt as _, AsyncSeekExt as _};
+use webrogue_cli_goodies::{SpinnerType, step_async};
 use webrogue_hub_client::{
     api_base_path::http_api_url,
     openapi::{
@@ -64,8 +65,10 @@ pub async fn run(command: &WrappCommand, api_key: &str) -> anyhow::Result<()> {
         } => {
             let keep_wasm = *keep_wasm;
             let wrapp_path = wrapp_path.clone();
-            let (packed_wrapp, wrapp_name) =
-                webrogue_cli_goodies::step_async("Packing WRAPP file".to_string(), async move {
+            let (packed_wrapp, wrapp_name) = step_async(
+                "Packing WRAPP file".to_string(),
+                SpinnerType::Wrapp,
+                move |_| async move {
                     tokio::task::spawn_blocking(move || -> anyhow::Result<(File, String)> {
                         let vfs = webrogue_vfs::VFS::build_from_path(&wrapp_path)?;
                         let mut packed_wrapp = tempfile::tempfile()?;
@@ -93,8 +96,9 @@ pub async fn run(command: &WrappCommand, api_key: &str) -> anyhow::Result<()> {
                         Ok((packed_wrapp, vfs.config().name.clone()))
                     })
                     .await?
-                })
-                .await?;
+                },
+            )
+            .await?;
             upload(
                 &configuration,
                 packed_wrapp,
@@ -137,29 +141,46 @@ async fn upload(
 
     let created = if let Some(id) = replace_id {
         let _ = default_api::abort_wrapp_upload(configuration, id).await;
-        webrogue_cli_goodies::step_async("Starting WRAPP replacement".to_string(), async {
-            default_api::replace_wrapp(configuration, id, models::ReplaceWrappRequest::new(size))
+        step_async(
+            "Starting WRAPP replacement".to_string(),
+            SpinnerType::Upload,
+            |_| async {
+                default_api::replace_wrapp(
+                    configuration,
+                    id,
+                    models::ReplaceWrappRequest::new(size),
+                )
                 .await
                 .with_context(|| format!("Unable to start replacing the WRAPP {id}"))
-        })
+            },
+        )
         .await?
     } else {
-        webrogue_cli_goodies::step_async("Creating WRAPP".to_string(), async {
-            default_api::create_wrapp(
-                configuration,
-                models::CreateWrappRequest::new(name.to_string(), size),
-            )
-            .await
-            .context("Unable to create the WRAPP")
-        })
+        step_async(
+            "Creating WRAPP".to_string(),
+            SpinnerType::Upload,
+            |_| async {
+                default_api::create_wrapp(
+                    configuration,
+                    models::CreateWrappRequest::new(name.to_string(), size),
+                )
+                .await
+                .context("Unable to create the WRAPP")
+            },
+        )
         .await?
     };
     let id = created.id.to_string();
 
-    let result = webrogue_cli_goodies::step_async("Uploading WRAPP".to_string(), async {
-        upload_parts(configuration, &id, &created, &mut file, size).await
-    })
-    .await;
+    let result = {
+        let created = created.clone();
+        step_async("Uploading WRAPP".to_string(), SpinnerType::Upload, |step| {
+            let step = step.clone();
+            async move { upload_parts(configuration, &id, &created, &mut file, size, &step).await }
+        })
+        .await
+    };
+    let id = created.id.to_string();
     let wrapp = match result {
         Ok(wrapp) => wrapp,
         Err(error) => {
@@ -169,7 +190,10 @@ async fn upload(
         }
     };
 
-    println!("Uploaded (id: {}, name: {})", wrapp.id, wrapp.name);
+    webrogue_cli_goodies::note(&format!(
+        "Uploaded (id: {}, name: {})",
+        wrapp.id, wrapp.name
+    ));
     Ok(())
 }
 
@@ -179,6 +203,7 @@ async fn upload_parts(
     created: &models::CreateWrappResponse,
     file: &mut tokio::fs::File,
     size: i64,
+    step: &webrogue_cli_goodies::Step,
 ) -> anyhow::Result<models::WrappInfo> {
     let part_numbers: Vec<i32> = (1..=created.part_count).collect();
     let mut completed = Vec::with_capacity(part_numbers.len());
@@ -231,6 +256,7 @@ async fn upload_parts(
                 .with_context(|| format!("Part {} did not return an ETag", part.part_number))?;
 
             completed.push(models::CompletedPart::new(part.part_number, etag));
+            step.report_progress(completed.len() as f32 / part_numbers.len() as f32);
         }
     }
 
@@ -288,7 +314,11 @@ async fn download(
     std::fs::write(&output, &data)
         .with_context(|| format!("Unable to write {}", output.display()))?;
 
-    println!("Downloaded {} to {}", wrapp.name, output.display());
+    webrogue_cli_goodies::note(&format!(
+        "Downloaded {} to {}",
+        wrapp.name,
+        output.display()
+    ));
     Ok(())
 }
 
@@ -301,10 +331,9 @@ fn default_output_path(name: &str) -> PathBuf {
 }
 
 async fn publish(configuration: &Configuration, id: &str) -> anyhow::Result<()> {
-    let response = webrogue_cli_goodies::step_async(
-        "Publishing".to_string(),
-        default_api::publish_wrapp(configuration, id),
-    )
+    let response = step_async("Publishing".to_string(), SpinnerType::Upload, |_| {
+        default_api::publish_wrapp(configuration, id)
+    })
     .await
     .context("Unable to get the WRAPP")?;
 
@@ -318,7 +347,7 @@ async fn list(configuration: &Configuration) -> anyhow::Result<()> {
         .context("Unable to list WRAPPs")?;
 
     if response.wrapps.is_empty() {
-        println!("No WRAPPs uploaded yet");
+        webrogue_cli_goodies::note(&format!("No WRAPPs uploaded yet"));
         return Ok(());
     }
 
@@ -347,6 +376,6 @@ async fn delete(configuration: &Configuration, id: &str) -> anyhow::Result<()> {
     default_api::delete_wrapp(configuration, id)
         .await
         .context("Unable to delete the WRAPP")?;
-    println!("Deleted {id}");
+    webrogue_cli_goodies::note(&format!("Deleted {id}"));
     Ok(())
 }

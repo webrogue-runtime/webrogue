@@ -9,6 +9,7 @@ use tokio_tungstenite::{
         protocol::{CloseFrame, frame::coding::CloseCode},
     },
 };
+use webrogue_cli_goodies::{SpinnerType, step_async};
 use webrogue_hub_client::{
     api_base_path::ws_api_url,
     debug_connection::OutgoingDebugConnection,
@@ -27,8 +28,10 @@ pub async fn debug(
     gdb_port: u16,
 ) -> Result<(), anyhow::Error> {
     let (done_tx, mut done_rx) = tokio::sync::mpsc::channel(1);
-    let (mut connection, mut ws_stream) =
-        webrogue_cli_goodies::step_async("Establishing connection".to_string(), async {
+    let (mut connection, mut ws_stream) = step_async(
+        "Establishing connection".to_string(),
+        SpinnerType::Upload,
+        |_| async {
             let mut connection = OutgoingDebugConnection::new(done_tx).await?;
             let (mut ws_stream, _) =
                 connect_async(format!("{}/api/v1/devices/debug?{}", ws_api_url(), api_key)).await?;
@@ -64,17 +67,20 @@ pub async fn debug(
             let sdp_answer = response.sdp_answer;
             connection.set_answer(&sdp_answer).await?;
             anyhow::Ok((connection, ws_stream))
-        })
-        .await?;
+        },
+    )
+    .await?;
 
     let session = async {
         let vfs = webrogue_vfs::VFS::build_from_path(wrapp_path)?;
         launch_wrapp(vfs, &mut connection).await?;
 
         let tcp_listener = tokio::net::TcpListener::bind(format!("127.0.0.1:{}", gdb_port)).await?;
-        eprintln!("Awaiting for incoming GDB Remote connection on port {gdb_port}");
+        webrogue_cli_goodies::note(&format!(
+            "Awaiting for incoming GDB Remote connection on port {gdb_port}"
+        ));
         let (mut tcp_stream, _addr) = tcp_listener.accept().await?;
-        eprintln!("GDB Remote connection accepted!");
+        webrogue_cli_goodies::note(&format!("GDB Remote connection accepted!"));
 
         let mut read_buf = [0u8; 1024];
 
@@ -137,8 +143,10 @@ pub async fn debug(
 async fn launch_wrapp(vfs: VFS, connection: &mut OutgoingDebugConnection) -> anyhow::Result<()> {
     let file_paths = vfs.list_all_files();
     let mut file_paths_and_hashes = HashMap::new();
-    let (file_paths, file_paths_and_hashes, vfs) =
-        webrogue_cli_goodies::step_async("Hashing files".to_string(), async move {
+    let (file_paths, file_paths_and_hashes, vfs) = webrogue_cli_goodies::step_async(
+        "Hashing files".to_string(),
+        SpinnerType::Misc,
+        move |_| async move {
             tokio::task::spawn_blocking(move || {
                 for path in &file_paths {
                     let hash = blake3::Hasher::new()
@@ -159,11 +167,14 @@ async fn launch_wrapp(vfs: VFS, connection: &mut OutgoingDebugConnection) -> any
                 anyhow::Ok((file_paths, file_paths_and_hashes, vfs))
             })
             .await
-        })
-        .await??;
+        },
+    )
+    .await??;
 
-    let response =
-        webrogue_cli_goodies::step_async("Fetching missing file list".to_string(), async {
+    let response = webrogue_cli_goodies::step_async(
+        "Fetching missing file list".to_string(),
+        SpinnerType::Download,
+        |_| async {
             let DebugResponseBody::ListFiles(response) = connection
                 .request(DebugRequestBody::ListFiles(ListFilesRequest {
                     file_paths_and_hashes: file_paths_and_hashes.clone(),
@@ -173,8 +184,9 @@ async fn launch_wrapp(vfs: VFS, connection: &mut OutgoingDebugConnection) -> any
                 anyhow::bail!("ListFiles request returned response of wrong type")
             };
             Ok(response)
-        })
-        .await?;
+        },
+    )
+    .await?;
 
     for path in &file_paths {
         let hash = file_paths_and_hashes.get(path).unwrap().clone();
@@ -186,7 +198,7 @@ async fn launch_wrapp(vfs: VFS, connection: &mut OutgoingDebugConnection) -> any
             .map_err(|_| anyhow::anyhow!("Unable to open VFS path {}", path))?
             .reader()
             .map_err(|_| anyhow::anyhow!("Unable to read at VFS path {}", path))?;
-        println!("Sending \"{}\" with hash \"{}\"", path, hash);
+        webrogue_cli_goodies::note(&format!("Sending \"{}\" with hash \"{}\"", path, hash));
         let mut pos: u64 = 0;
         let mut buf = [0u8; 16 * 1024];
         loop {
@@ -205,15 +217,19 @@ async fn launch_wrapp(vfs: VFS, connection: &mut OutgoingDebugConnection) -> any
         }
     }
 
-    webrogue_cli_goodies::step_async("Sending launch request".to_string(), async {
-        let DebugResponseBody::Launch(_response) = connection
-            .request(DebugRequestBody::Launch(LaunchRequest {}))
-            .await?
-        else {
-            anyhow::bail!("Launch request returned response of wrong type")
-        };
-        Ok(())
-    })
+    webrogue_cli_goodies::step_async(
+        "Sending launch request".to_string(),
+        SpinnerType::Upload,
+        |_| async {
+            let DebugResponseBody::Launch(_response) = connection
+                .request(DebugRequestBody::Launch(LaunchRequest {}))
+                .await?
+            else {
+                anyhow::bail!("Launch request returned response of wrong type")
+            };
+            Ok(())
+        },
+    )
     .await?;
 
     Ok(())

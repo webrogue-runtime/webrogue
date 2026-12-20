@@ -5,7 +5,7 @@ use std::{
 
 use schemars::JsonSchema;
 use serde::Deserialize;
-use webrogue_cli_goodies::step;
+use webrogue_cli_goodies::{SpinnerType, step};
 use webrogue_object_compiler::{AotSymbol, Target, compile_wrapp_to_object};
 use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive};
 
@@ -73,9 +73,11 @@ pub fn build(
 ) -> anyhow::Result<()> {
     let vfs = VFS::build_from_path(wrapp_file_path)?;
 
-    let (wasm, graphics_requirements) = step("Processing WASM code".to_owned(), || {
-        crate::utils::process_wasm(&vfs, true)
-    })?;
+    let (wasm, graphics_requirements) = step(
+        "Processing WASM code".to_owned(),
+        SpinnerType::WasmOpt,
+        |_| crate::utils::process_wasm(&vfs, true),
+    )?;
 
     let graphics = if graphics_requirements.gfx {
         Some(graphics_requirements.into())
@@ -87,20 +89,24 @@ pub fn build(
 
     let licenses_variant = licenses_variant(graphics);
 
-    let object_file = step("Compiling AOT object".to_owned(), || {
-        compile_wrapp_to_object(
-            &wasm,
-            match arch {
-                WindowsArch::X86_64 => Target::x86_64WindowsMSVC,
-                WindowsArch::AArch64 => Target::Aarch64WindowsMSVC,
-            },
-            cache,
-            false,
-            AotSymbol::Guest,
-        )
-    })?;
+    let object_file = step(
+        "Compiling AOT object".to_owned(),
+        SpinnerType::Compile,
+        |_| {
+            compile_wrapp_to_object(
+                &wasm,
+                match arch {
+                    WindowsArch::X86_64 => Target::x86_64WindowsMSVC,
+                    WindowsArch::AArch64 => Target::Aarch64WindowsMSVC,
+                },
+                cache,
+                false,
+                AotSymbol::Guest,
+            )
+        },
+    )?;
 
-    let res = step("Generating icon".to_owned(), || {
+    let res = step("Generating icon".to_owned(), SpinnerType::Resize, |_| {
         let mut res = Vec::new();
         webrogue_icons::windows::generate_res(icons_config.clone(), &mut res)?;
         anyhow::Ok(res)
@@ -108,67 +114,75 @@ pub fn build(
 
     let common_artifacts_dir = AotArtifactType::WindowsCommon(arch).dir_path()?;
     let artifacts_dir = AotArtifactType::Windows(arch, graphics).dir_path()?;
-    step("Linking native binary".to_owned(), || {
-        link_windows_msvc(
-            object_file,
-            output_file_path,
-            arch,
-            res,
-            is_console,
-            &artifacts_dir,
-            &common_artifacts_dir,
-        )
-    })?;
+    step(
+        "Linking native binary".to_owned(),
+        SpinnerType::Linking,
+        |_| {
+            link_windows_msvc(
+                object_file,
+                output_file_path,
+                arch,
+                res,
+                is_console,
+                &artifacts_dir,
+                &common_artifacts_dir,
+            )
+        },
+    )?;
 
-    step("Embedding stripped WRAPP file".to_owned(), || {
-        let mut output_file: std::fs::File = std::fs::OpenOptions::new()
-            .append(true)
-            .create(false)
-            .open(output_file_path)?;
+    step(
+        "Embedding stripped WRAPP file".to_owned(),
+        SpinnerType::Wrapp,
+        |_| {
+            let mut output_file: std::fs::File = std::fs::OpenOptions::new()
+                .append(true)
+                .create(false)
+                .open(output_file_path)?;
 
-        let original_size = output_file.seek(std::io::SeekFrom::End(0))?;
+            let original_size = output_file.seek(std::io::SeekFrom::End(0))?;
 
-        archive(
-            &vfs,
-            &mut output_file,
-            ArchiveOptions {
-                wasm: ArchiveWasmAction::Omit,
-            },
-        )?;
+            archive(
+                &vfs,
+                &mut output_file,
+                ArchiveOptions {
+                    wasm: ArchiveWasmAction::Omit,
+                },
+            )?;
 
-        let new_size = output_file.seek(std::io::SeekFrom::End(0))?;
+            let new_size = output_file.seek(std::io::SeekFrom::End(0))?;
 
-        let wrapp_size = new_size - original_size;
-        output_file.write_all(&wrapp_size.to_le_bytes())?;
-        // if let Some(fallback) = vulkan_fallback {
-        //     match fallback {
-        //         crate::windows::VulkanFallback::Lavapipe => {
-        //             artifacts.extract(
-        //                 std::path::absolute(output_file_path)?
-        //                     .parent()
-        //                     .ok_or_else(|| anyhow::anyhow!("Path error"))?
-        //                     .join("vk_lavapipe.dll"),
-        //                 &format!("{}-windows-msvc/vulkan_lvp.dll", arch_str),
-        //             )?;
-        //         }
-        //         crate::windows::VulkanFallback::SwiftShaderSubzero => {
-        //             anyhow::ensure!(
-        //                 matches!(arch, crate::windows::WindowsArch::X86_64),
-        //                 "SwiftShader is only available for x86_64 architecture"
-        //             );
-        //             artifacts.extract(
-        //                 std::path::absolute(output_file_path)?
-        //                     .parent()
-        //                     .ok_or_else(|| anyhow::anyhow!("Path error"))?
-        //                     .join("vk_swiftshader.dll"),
-        //                 "x86_64-windows-msvc/vk_swiftshader.dll",
-        //             )?;
-        //         }
-        //     }
-        // }
+            let wrapp_size = new_size - original_size;
+            output_file.write_all(&wrapp_size.to_le_bytes())?;
+            // if let Some(fallback) = vulkan_fallback {
+            //     match fallback {
+            //         crate::windows::VulkanFallback::Lavapipe => {
+            //             artifacts.extract(
+            //                 std::path::absolute(output_file_path)?
+            //                     .parent()
+            //                     .ok_or_else(|| anyhow::anyhow!("Path error"))?
+            //                     .join("vk_lavapipe.dll"),
+            //                 &format!("{}-windows-msvc/vulkan_lvp.dll", arch_str),
+            //             )?;
+            //         }
+            //         crate::windows::VulkanFallback::SwiftShaderSubzero => {
+            //             anyhow::ensure!(
+            //                 matches!(arch, crate::windows::WindowsArch::X86_64),
+            //                 "SwiftShader is only available for x86_64 architecture"
+            //             );
+            //             artifacts.extract(
+            //                 std::path::absolute(output_file_path)?
+            //                     .parent()
+            //                     .ok_or_else(|| anyhow::anyhow!("Path error"))?
+            //                     .join("vk_swiftshader.dll"),
+            //                 "x86_64-windows-msvc/vk_swiftshader.dll",
+            //             )?;
+            //         }
+            //     }
+            // }
 
-        anyhow::Ok(())
-    })?;
+            anyhow::Ok(())
+        },
+    )?;
 
     crate::write_third_party_licenses_for_variant(licenses_variant, license_path, false)?;
 
