@@ -10404,6 +10404,7 @@ dependencies = [
 [[package]]
 name = "zstd-safe"
 version = "8.5.0"
+source = "git+https://github.com/gyscos/zstd-rs.git?rev=a34b606a25a6aafaca1dcb7497a3bbec22486cde#a34b606a25a6aafaca1dcb7497a3bbec22486cde"
 dependencies = [
  "zstd-sys",
 ]
@@ -10411,6 +10412,7 @@ dependencies = [
 [[package]]
 name = "zstd-sys"
 version = "2.2.0+zstd.1.6.0"
+source = "git+https://github.com/gyscos/zstd-rs.git?rev=a34b606a25a6aafaca1dcb7497a3bbec22486cde#a34b606a25a6aafaca1dcb7497a3bbec22486cde"
 dependencies = [
  "cc",
  "pkg-config",

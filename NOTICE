@@ -14,10 +14,10 @@ non-Cargo embedded components, are also available at runtime via the
 audited with webrogue-licenses-gen and the policy
 in deny.toml (`cargo deny check licenses`).
 
-Forks (see .gitmodules): external/wasmtime, external/virglrenderer
-and external/zstd-rs are Webrogue forks of upstream projects
-(Bytecode Alliance Wasmtime/Cranelift, virglrenderer/Mesa, and
-zstd-rs); external/wasi-gfx-runtime is a pinned upstream checkout.
+Forks (see .gitmodules): external/wasmtime and external/virglrenderer
+ are Webrogue forks of upstream projects
+(Bytecode Alliance Wasmtime/Cranelift, virglrenderer/Mesa);
+external/wasi-gfx-runtime is a pinned upstream checkout.
 Modifications in the forks are available from
 https://github.com/webrogue-runtime/ -- upstream license and
 copyright notices are retained in those trees.

@@ -271,5 +271,4 @@ opt-level = 3
 codegen-units = 1
 
 [patch.crates-io]
-zstd-safe = { path = "external/zstd-rs/zstd-safe" }
-zstd-sys = { path = "external/zstd-rs/zstd-safe/zstd-sys" }
+zstd-safe = { git = "https://github.com/gyscos/zstd-rs.git", rev = "a34b606a25a6aafaca1dcb7497a3bbec22486cde" }
