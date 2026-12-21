@@ -347,7 +347,7 @@ async fn list(configuration: &Configuration) -> anyhow::Result<()> {
         .context("Unable to list WRAPPs")?;
 
     if response.wrapps.is_empty() {
-        webrogue_cli_goodies::note(&format!("No WRAPPs uploaded yet"));
+        webrogue_cli_goodies::note("No WRAPPs uploaded yet");
         return Ok(());
     }
 

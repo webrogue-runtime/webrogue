@@ -61,7 +61,7 @@ impl SteppingState {
                 SteppingPhase::NoTTYInitial
             },
             steps: Vec::new(),
-            spinner: SpinnerType::Misc.to_impl(),
+            spinner: SpinnerType::Misc.make_impl(),
             progress: 0.0,
             pending_progress: None,
             last_stage_increment_time: Instant::now(),
@@ -71,7 +71,7 @@ impl SteppingState {
     pub fn start(&mut self, step: Step) {
         let is_first = self.steps.is_empty();
         if is_first {
-            self.spinner = step.0.spinner.to_impl();
+            self.spinner = step.0.spinner.make_impl();
         }
         self.steps.push(step);
         if is_first {
@@ -111,7 +111,7 @@ impl SteppingState {
             SteppingPhase::NoTTYNewline => {
                 let progress_text = self.get_progress_text();
                 if !progress_text.is_empty() {
-                    write_raw_stderr(&format!("{}...{}", first_step.0.label, &progress_text));
+                    write_raw_stderr(&format!("{}...{}", first_step.0.label, progress_text));
                     self.phase = SteppingPhase::NoTTYSameLine;
                 }
             }
@@ -277,7 +277,7 @@ impl SteppingState {
                 self.phase = SteppingPhase::NoTTYInitial;
             }
             SteppingPhase::NoTTYNewline => {
-                write_raw_stderr(&format!("{}...{}\n", &step.0.label, status_label));
+                write_raw_stderr(&format!("{}...{}\n", step.0.label, status_label));
                 self.phase = SteppingPhase::NoTTYInitial;
             }
             SteppingPhase::TTYInitial => todo!(),

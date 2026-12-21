@@ -76,11 +76,11 @@ pub async fn debug(
         launch_wrapp(vfs, &mut connection).await?;
 
         let tcp_listener = tokio::net::TcpListener::bind(format!("127.0.0.1:{}", gdb_port)).await?;
-        webrogue_cli_goodies::note(&format!(
-            "Awaiting for incoming GDB Remote connection on port {gdb_port}"
-        ));
+        webrogue_cli_goodies::note(
+            "Awaiting for incoming GDB Remote connection on port {gdb_port}",
+        );
         let (mut tcp_stream, _addr) = tcp_listener.accept().await?;
-        webrogue_cli_goodies::note(&format!("GDB Remote connection accepted!"));
+        webrogue_cli_goodies::note("GDB Remote connection accepted!");
 
         let mut read_buf = [0u8; 1024];
 

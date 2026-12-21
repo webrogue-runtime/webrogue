@@ -15,7 +15,7 @@ pub enum SpinnerType {
 }
 
 impl SpinnerType {
-    pub(crate) fn to_impl(&self) -> Box<dyn ISpinner> {
+    pub(crate) fn make_impl(self) -> Box<dyn ISpinner> {
         match self {
             SpinnerType::Upload => {
                 Box::new(SimpleSpinner::new(&["  ", "⢀⡀", "⡠⢄", "⠔⠢", "⠊⠑", "⠁⠈"]))
@@ -54,7 +54,7 @@ impl SimpleSpinner {
 impl ISpinner for SimpleSpinner {
     fn increment(&mut self) {
         self.stage += 1;
-        self.stage = self.stage % self.data.len();
+        self.stage %= self.data.len();
     }
 
     fn text(&mut self) -> String {
