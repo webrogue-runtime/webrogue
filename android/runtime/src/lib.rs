@@ -50,6 +50,12 @@ fn android_main(app: android_activity::AndroidApp) {
 
         let data_dir = app.internal_data_path().unwrap();
 
+        let vulkan_rendering_requirement = if cfg!(feature = "vulkan") {
+            config.vulkan_rendering_requirement().to_bool_option()
+        } else {
+            Some(false)
+        };
+
         let result = gfx_builder.run(
             move |gfx_system| {
                 webrogue_wasmtime::block_on_default_executor(
@@ -60,7 +66,7 @@ fn android_main(app: android_activity::AndroidApp) {
                 )
                 .unwrap();
             },
-            config.vulkan_rendering_requirement().to_bool_option(),
+            vulkan_rendering_requirement,
         );
         match result {
             Ok(_) => {}
@@ -159,7 +165,7 @@ fn android_main(app: android_activity::AndroidApp) {
                         .unwrap();
                     });
                 },
-                Some(true),
+                Some(cfg!(feature = "vulkan")),
             )
             .unwrap();
 

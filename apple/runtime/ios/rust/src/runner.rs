@@ -4,7 +4,11 @@ fn main(wrapp_path: String, persistent_path: String) -> anyhow::Result<()> {
     let vfs = webrogue_vfs::VFS::build_from_path(&PathBuf::from_str(&wrapp_path)?)?;
     let persistent_dir = PathBuf::from_str(&persistent_path)?;
     let config = vfs.config();
-    let vulkan_rendering_requirement = config.vulkan_rendering_requirement().to_bool_option();
+    let vulkan_rendering_requirement = if webrogue_gfx::IS_VULKAN_ENABLED {
+        config.vulkan_rendering_requirement().to_bool_option()
+    } else {
+        Some(false)
+    };
 
     webrogue_gfx_winit::SimpleWinitBuilder::with_default_event_loop()?.run(
         move |gfx_system| {
@@ -15,7 +19,7 @@ fn main(wrapp_path: String, persistent_path: String) -> anyhow::Result<()> {
                     webrogue_wasmtime::GraphicsRequirements {
                         gfx: true,
                         webgpu: true,
-                        vulkan: true,
+                        vulkan: webrogue_gfx::IS_VULKAN_ENABLED,
                         software_rendering: true,
                     },
                 )

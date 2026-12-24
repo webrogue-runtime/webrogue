@@ -30,7 +30,7 @@ pub fn build(
     let vfs = VFS::build_from_path(wrapp_path)?;
     let config = vfs.config().clone();
 
-    let (wasm, graphics_requirements) = step(
+    let (wasm, graphics_requirements, _) = step(
         "Processing WASM code".to_owned(),
         SpinnerType::WasmOpt,
         |_| process_wasm(&vfs, true),

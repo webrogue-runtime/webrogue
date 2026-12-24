@@ -3,9 +3,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use std::{fs::File, io::Write as _, path::PathBuf};
 use webrogue_cli_goodies::{SpinnerType, step};
-use webrogue_vfs::{
-    ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file, config::SoftRequirement,
-};
+use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS, archive_to_file};
 
 use crate::{aot_artifacts::AotArtifactType, licenses_variant, utils::copy_dir_recursive};
 
@@ -46,14 +44,19 @@ pub fn run(args: XcodeArgs, command: &XcodeCommands) -> anyhow::Result<()> {
     let vfs = VFS::build_from_path(&args.wrapp_path)?;
     let wrapp_config = vfs.config().clone();
 
+    let (wasm, graphics_requirements, vulkan_requirement) = step(
+        "Processing WASM code".to_owned(),
+        SpinnerType::WasmOpt,
+        |_| crate::utils::process_wasm(&vfs, true),
+    )?;
+
     let artifacts_dir = AotArtifactType::Xcode.dir_path()?;
     let template_id = std::fs::read(artifacts_dir.join("template_id"))?;
 
     let mut old_stamp = read_stamp(&args.build_dir).ok();
     let old_config = old_stamp.as_ref().map(|stamp| &stamp.config);
 
-    let is_simulator_supported =
-        wrapp_config.vulkan_rendering_requirement() != SoftRequirement::Required;
+    let is_simulator_supported = vulkan_requirement != Some(true);
 
     if old_stamp.as_ref().map(|stamp| &stamp.template_id) != Some(&template_id)
         || old_config != Some(&wrapp_config)
@@ -70,10 +73,10 @@ pub fn run(args: XcodeArgs, command: &XcodeCommands) -> anyhow::Result<()> {
                 copy_dir_recursive(artifacts_dir.join("template"), &args.build_dir)?;
 
                 for platform in ["macos", "iphoneos", "iphonesimulator"] {
-                    let is_vulkan_needed = wrapp_config
-                        .vulkan_rendering_requirement()
-                        .to_bool_option()
-                        .unwrap_or(platform != "iphonesimulator");
+                    let is_vulkan_needed = match vulkan_requirement {
+                        Some(required) => required,
+                        None => platform != "iphonesimulator",
+                    };
 
                     let bin_dir = args.build_dir.join("bin").join(platform);
                     let impl_lib_name = "libVirGLImpl.a";
@@ -143,12 +146,6 @@ WEBROGUE_APPLICATION_VERSION = {}
             )?;
             anyhow::Ok(())
         },
-    )?;
-
-    let (wasm, graphics_requirements) = step(
-        "Processing WASM code".to_owned(),
-        SpinnerType::WasmOpt,
-        |_| crate::utils::process_wasm(&vfs, true),
     )?;
 
     std::fs::write(

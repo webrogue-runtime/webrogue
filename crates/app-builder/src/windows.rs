@@ -73,7 +73,7 @@ pub fn build(
 ) -> anyhow::Result<()> {
     let vfs = VFS::build_from_path(wrapp_file_path)?;
 
-    let (wasm, graphics_requirements) = step(
+    let (wasm, graphics_requirements, _) = step(
         "Processing WASM code".to_owned(),
         SpinnerType::WasmOpt,
         |_| crate::utils::process_wasm(&vfs, true),

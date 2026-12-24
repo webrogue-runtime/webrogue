@@ -49,7 +49,7 @@ impl HubCommand {
                             anyhow::Ok(())
                         })
                     },
-                    Some(true),
+                    None,
                 )??;
                 Ok(())
             }

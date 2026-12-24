@@ -3,7 +3,7 @@ use clap::Args;
 use std::{path::PathBuf, thread, time::Duration};
 use webrogue_common::GraphicsRequirements;
 use webrogue_vfs::{MAIN_WASM_VFS_PATH, VFS};
-use webrogue_wasm_processing::analyze;
+use webrogue_wasm_processing::analyze_with_vulkan_requirement;
 
 #[derive(Args, Debug, Clone)]
 pub struct RunCommand {
@@ -45,16 +45,14 @@ impl RunCommand {
             .read_as_vec(MAIN_WASM_VFS_PATH)
             .map_err(|_| anyhow::anyhow!("WASM code is missing"))?;
 
-        let graphics_requirements = analyze(
-            &wasm,
-            config.vulkan_rendering_requirement().to_bool_option(),
-            true,
-        )?;
+        let (graphics_requirements, vulkan_rendering_requirement) =
+            analyze_with_vulkan_requirement(
+                &wasm,
+                config.vulkan_rendering_requirement().to_bool_option(),
+                true,
+            )?;
 
         if graphics_requirements.gfx {
-            let vulkan_rendering_requirement =
-                config.vulkan_rendering_requirement().to_bool_option();
-
             if self.surface_lifecycle_simulator == Some(0) {
                 anyhow::bail!("surface lifecycle simulator interval must be at least one second");
             }

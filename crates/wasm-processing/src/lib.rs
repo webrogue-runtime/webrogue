@@ -1,7 +1,7 @@
 mod analyze;
 mod compose;
 
-pub use analyze::analyze;
+pub use analyze::{analyze, analyze_with_vulkan_requirement};
 pub use compose::compose;
 
 cfg_select! {
