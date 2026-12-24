@@ -1,14 +1,14 @@
 mod event_sink;
 pub mod events;
 mod interface;
-#[cfg(feature = "wasmtime")]
+#[cfg(feature = "vulkan")]
 mod vulkan_entry;
 #[cfg(feature = "wasmtime")]
 mod wasmtime;
 
 pub use event_sink::{EventSink, EventStream};
 pub use interface::{AbstractSystem, AbstractWindow, SurfaceKind, System, Window};
-#[cfg(feature = "wasmtime")]
+#[cfg(feature = "vulkan")]
 pub use vulkan_entry::load_vulkan_entry;
 #[cfg(feature = "wasmtime")]
 pub use wasmtime::{GFXCtxView, GFXView, add_to_linker};
@@ -28,6 +28,9 @@ pub mod shadow_blob {
         false
     }
 
+    /// # Safety
+    ///
+    /// This stub does not dereference any pointers and always returns `None`.
     #[cfg(not(target_os = "windows"))]
     pub unsafe fn get_segfault_addr<Signum, Siginfo>(
         _signum: Signum,
@@ -36,6 +39,9 @@ pub mod shadow_blob {
         None
     }
 
+    /// # Safety
+    ///
+    /// This stub does not dereference any pointers and always returns `None`.
     #[cfg(target_os = "windows")]
     pub unsafe fn get_segfault_addr<ExceptionInfo>(
         _exception_info: ExceptionInfo,

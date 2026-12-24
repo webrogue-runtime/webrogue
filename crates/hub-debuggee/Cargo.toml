@@ -15,7 +15,6 @@ webrogue-common = { workspace = true, features = ["webrogue-dir"] }
 webrogue-hub-client = { workspace = true }
 webrogue-vfs = { workspace = true }
 webrtc = { workspace = true }
-winit = { workspace = true, default-features = false }
 async-trait = { workspace = true }
 serde_json = { workspace = true }
 webrogue-wasmtime = { workspace = true, features = ["jit", "debug", "gfx", "webgpu"] }

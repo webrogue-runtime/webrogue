@@ -7,10 +7,15 @@ edition.workspace = true
 rust-version.workspace = true
 
 [features]
-wasmtime = ["dep:ash", "dep:wasmtime"]
+wasmtime = ["dep:wasmtime"]
 web = ["dep:js-sys", "dep:wasm-bindgen"]
-vulkan = ["dep:webrogue-virgl"]
-webgpu = ["dep:wasi-webgpu-wasmtime", "dep:wgpu-core", "dep:wgpu-types"]
+vulkan = ["dep:ash", "dep:webrogue-virgl"]
+webgpu = [
+    "wasmtime",
+    "dep:wasi-webgpu-wasmtime",
+    "dep:wgpu-core",
+    "dep:wgpu-types",
+]
 static-vk = []
 static-vk-icd = []
 static-moltenvk = ["static-vk", "dep:reqwest", "dep:tar"]

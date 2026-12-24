@@ -57,7 +57,7 @@ fn link_moltenvk() {
     println!("cargo:rustc-link-lib=framework=QuartzCore");
 
     let output = std::process::Command::new("clang")
-        .args(&["-print-resource-dir"])
+        .args(["-print-resource-dir"])
         .output()
         .expect("Failed to execute clang");
 

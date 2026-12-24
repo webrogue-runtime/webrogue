@@ -11,8 +11,8 @@ crate-type = ["staticlib"]
 
 [features]
 gfx = ["dep:webrogue-gfx", "dep:webrogue-gfx-winit", "webrogue-wasmtime/gfx"]
-vulkan = ["webrogue-gfx-winit?/vulkan"]
-webgpu = ["webrogue-wasmtime/webgpu"]
+vulkan = ["gfx", "webrogue-gfx-winit/vulkan"]
+webgpu = ["gfx", "webrogue-wasmtime/webgpu"]
 
 [dependencies]
 webrogue-wasmtime = { workspace = true, features = ["aot"] }

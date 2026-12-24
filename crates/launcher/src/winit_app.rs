@@ -246,7 +246,7 @@ impl ApplicationHandler for App {
         #[cfg(target_os = "linux")]
         self.initialize_gtk_if_needed();
         for proxy in self.proxies.lock().unwrap().iter() {
-            proxy.device_event(&mut self.window_registry, event.clone());
+            proxy.device_event(&mut self.window_registry, event);
         }
         #[cfg(target_os = "linux")]
         gtk::main_iteration_do(false);
@@ -270,12 +270,18 @@ impl ApplicationHandler for App {
         for proxy in self.proxies.lock().unwrap().iter() {
             proxy.proxy_wake_up(event_loop, &mut self.window_registry);
         }
-        if let Some(mailbox) = self.mailbox.as_ref() {
-            if let Some(webview) = self.webview.as_ref() {
-                mailbox.proxy_wake_up(webview);
-            }
+        if let Some(mailbox) = self.mailbox.as_ref()
+            && let Some(webview) = self.webview.as_ref()
+        {
+            mailbox.proxy_wake_up(webview);
         }
-        if let Some(_) = self.launch_finish_indicator.lock().unwrap().take() {
+        if self
+            .launch_finish_indicator
+            .lock()
+            .unwrap()
+            .take()
+            .is_some()
+        {
             self.window_registry.clean();
         }
     }
