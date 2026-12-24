@@ -141,10 +141,7 @@ impl DebugConnection {
                             };
 
                         tracing::info!("Waiting for launch and ping tasks to complete");
-                        try_join(
-                            async { run_task.await },
-                            async { ping_task.await }
-                        ).await?;
+                        try_join(run_task, ping_task).await?;
                         tracing::info!("Both tasks completed successfully");
                         anyhow::Ok(())
                     }

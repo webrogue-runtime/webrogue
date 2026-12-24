@@ -112,7 +112,10 @@ impl AotArtifactType {
         }
 
         #[cfg(feature = "downloadable-artifacts")]
-        let tag = std::env!("WEBROGUE_RELEASE_TAG");
+        let tag = match option_env!("WEBROGUE_RELEASE_TAG") {
+            Some(tag) if !tag.is_empty() => tag,
+            _ => concat!("v", env!("CARGO_PKG_VERSION")),
+        };
         #[cfg(feature = "downloadable-artifacts")]
         self.check_tag(&artifacts_dir, tag)?;
 
@@ -141,7 +144,7 @@ impl AotArtifactType {
                 "purging AOT artifacts cache from different Webrogue version",
             );
         } else {
-            if std::fs::read_dir(&artifacts_dir)?.count() == 0 {
+            if std::fs::read_dir(artifacts_dir)?.count() == 0 {
                 return Ok(());
             }
             webrogue_cli_goodies::note("purging AOT artifacts cache due to missing tag file");
@@ -156,7 +159,8 @@ impl AotArtifactType {
     fn download_artifact(&self, artifacts_dir: &Path, tag: &str) -> anyhow::Result<()> {
         webrogue_cli_goodies::step(
             format!("Downloading `{}` AOT artifact", self.dir_name()),
-            || {
+            webrogue_cli_goodies::SpinnerType::Download,
+            |_| {
                 let url = format!(
                     "https://github.com/webrogue-runtime/webrogue/releases/download/{}/aot-artifact-{}.zip",
                     tag,
@@ -173,7 +177,7 @@ impl AotArtifactType {
                 let mut zip_file = tempfile::tempfile()?;
                 std::io::copy(&mut response, &mut zip_file)?;
                 let mut archive = zip::ZipArchive::new(zip_file)?;
-                archive.extract(&artifacts_dir)?;
+                archive.extract(artifacts_dir)?;
                 anyhow::Ok(())
             },
         )?;

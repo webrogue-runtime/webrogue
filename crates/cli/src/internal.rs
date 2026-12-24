@@ -66,6 +66,13 @@ impl InternalCommand {
             }
             #[cfg(feature = "internal-schema-dump")]
             InternalCommand::SchemaDump { command } => command.run(),
+            #[cfg(not(any(
+                feature = "internal-run",
+                feature = "internal-compile",
+                feature = "internal-compile-object",
+                feature = "internal-schema-dump"
+            )))]
+            _ => unreachable!("no internal subcommands enabled"),
         }
     }
 }

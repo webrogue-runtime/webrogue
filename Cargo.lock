@@ -8800,7 +8800,6 @@ dependencies = [
  "webrogue-wasm-processing",
  "webrogue-wasmtime",
  "webrtc",
- "winit",
 ]
 
 [[package]]
