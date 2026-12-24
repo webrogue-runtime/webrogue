@@ -32,6 +32,7 @@ fn main(wrapp_path: String, persistent_path: String) -> anyhow::Result<()> {
     )?
 }
 
+#[allow(clippy::missing_safety_doc)]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn webrogue_ios_rs_main_runner(
     wrapp_path: *const i8,

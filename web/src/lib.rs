@@ -122,6 +122,7 @@ impl ApplicationHandler for App {
         let system = builder.to_system(Some(false)).unwrap();
         *SYSTEM.lock().unwrap() = Some(system);
 
+        #[cfg(target_arch = "wasm32")]
         let message_channel = web_sys::MessageChannel::new().unwrap();
 
         // {

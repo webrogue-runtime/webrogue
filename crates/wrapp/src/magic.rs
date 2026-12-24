@@ -1,10 +1,10 @@
 use webrogue_common::RandomAccessReader;
 
-pub const MAGIC: &[u8; 6] = b"WRAPP\0";
+use crate::MAGIC;
 
 pub fn is_a_wrapp(readable: &mut impl RandomAccessReader) -> anyhow::Result<bool> {
     let mut magic = [0u8; MAGIC.len()];
-    readable.seek(std::io::SeekFrom::Start(0))?;
+
     if readable
         .seek(std::io::SeekFrom::Start(MAGIC.len() as u64))
         .is_err()
