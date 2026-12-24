@@ -79,7 +79,7 @@ jobs:
         run: |
           git submodule update --init --single-branch --depth=1 webrogue-sdk
 
-      - uses: taiki-e/install-action@v2.87.29
+      - uses: taiki-e/install-action@v2.91.3
         if: contains(matrix.check, 'android')
         with:
           tool: cargo-ndk
@@ -252,7 +252,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: taiki-e/install-action@v2.87.29
+      - uses: taiki-e/install-action@v2.91.3
         with:
           tool: typos@1.51.1
 
@@ -270,7 +270,7 @@ jobs:
         run: |
           git submodule update --init --single-branch --depth=1 external/virglrenderer external/wasmtime external/wasi-gfx-runtime
 
-      - uses: taiki-e/install-action@v2.87.29
+      - uses: taiki-e/install-action@v2.91.3
         with:
           tool: cargo-deny@0.20.2
 
