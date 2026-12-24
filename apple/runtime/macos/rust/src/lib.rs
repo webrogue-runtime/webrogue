@@ -2,12 +2,16 @@ use std::path::PathBuf;
 
 fn main(wrapp_path: String, persistent_path: String) -> anyhow::Result<()> {
     let vfs = webrogue_vfs::VFS::build_from_path(&wrapp_path)?;
-    let vulkan_rendering_requirement = vfs.config().vulkan_rendering_requirement().to_bool_option();
+    let vulkan_rendering_requirement = if webrogue_gfx::IS_VULKAN_ENABLED {
+        vfs.config().vulkan_rendering_requirement().to_bool_option()
+    } else {
+        Some(false)
+    };
     let persistent_path = PathBuf::from(persistent_path);
     let graphics_requirements = webrogue_wasmtime::GraphicsRequirements {
         gfx: true,
         webgpu: true,
-        vulkan: true,
+        vulkan: webrogue_gfx::IS_VULKAN_ENABLED,
         software_rendering: true,
     };
 

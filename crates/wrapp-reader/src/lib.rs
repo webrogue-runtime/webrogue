@@ -80,25 +80,15 @@ fn analyze_wasm(vfs: &VFS, config: &Config) -> anyhow::Result<WasmAnalyzeOutput>
         .read_as_vec(MAIN_WASM_VFS_PATH)
         .map_err(|_| anyhow::anyhow!("WASM code is missing"))?;
 
-    let output = webrogue_wasm_processing::analyze(
+    let (output, vulkan_requirement) = webrogue_wasm_processing::analyze_with_vulkan_requirement(
         &wasm,
         config.vulkan_rendering_requirement().to_bool_option(),
         true,
     )?;
-    let vulkan_rendering_requirement = if output.vulkan {
-        if webrogue_wasm_processing::analyze(
-            &wasm,
-            config.vulkan_rendering_requirement().to_bool_option(),
-            false,
-        )
-        .is_ok()
-        {
-            Requirement::Optional
-        } else {
-            Requirement::Required
-        }
-    } else {
-        Requirement::Disabled
+    let vulkan_rendering_requirement = match vulkan_requirement {
+        Some(true) => Requirement::Required,
+        Some(false) => Requirement::Disabled,
+        None => Requirement::Optional,
     };
     Ok(WasmAnalyzeOutput {
         any_rendering_requirement: map_hard_requirement(output.gfx),

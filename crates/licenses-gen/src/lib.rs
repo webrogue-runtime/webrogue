@@ -241,7 +241,7 @@ const COMPONENTS: &[Component] = &[
         },
     },
     Component {
-        name: "zstd Rust wrapper + Zstandard C library (external/zstd-rs fork)",
+        name: "zstd Rust wrapper + Zstandard C library",
         desc: "Wrapper BSD-3-Clause; C library BSD-2-Clause (GPL-2.0 alternative not used)",
         file: "zstd.txt",
         include: |c| c.has("zstd-safe") || c.has("zstd-sys"),

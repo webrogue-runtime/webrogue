@@ -9,6 +9,19 @@ pub fn analyze(
     vulkan_config_requirement: Option<bool>,
     vulkan_supported: bool,
 ) -> anyhow::Result<GraphicsRequirements> {
+    Ok(analyze_with_vulkan_requirement(
+        component_bytes,
+        vulkan_config_requirement,
+        vulkan_supported,
+    )?
+    .0)
+}
+
+pub fn analyze_with_vulkan_requirement(
+    component_bytes: &[u8],
+    vulkan_config_requirement: Option<bool>,
+    vulkan_supported: bool,
+) -> anyhow::Result<(GraphicsRequirements, Option<bool>)> {
     let mut graph = CompositionGraph::new();
 
     let component_pkg = Package::from_bytes("component", None, component_bytes, graph.types_mut())
@@ -93,17 +106,28 @@ pub fn analyze(
         vulkan_requirement = Some(false)
     }
 
-    let vulkan_requirement = vulkan_requirement.unwrap_or(vulkan_supported);
+    let builder_requirement = match vulkan_requirement {
+        Some(true) => {
+            anyhow::ensure!(vulkan_supported, "Vulkan is required but unsupported");
+            Some(true)
+        }
+        Some(false) => Some(false),
+        None => {
+            if vulkan_supported {
+                None
+            } else {
+                Some(false)
+            }
+        }
+    };
 
-    anyhow::ensure!(
-        vulkan_supported || !vulkan_requirement,
-        "Vulkan is required but unsupported"
-    );
-
-    Ok(GraphicsRequirements {
-        gfx: gfx_imported,
-        webgpu: webgpu_imported,
-        vulkan: vulkan_requirement,
-        software_rendering: software_rendering_imported,
-    })
+    Ok((
+        GraphicsRequirements {
+            gfx: gfx_imported,
+            webgpu: webgpu_imported,
+            vulkan: builder_requirement != Some(false),
+            software_rendering: software_rendering_imported,
+        },
+        builder_requirement,
+    ))
 }

@@ -1,5 +1,4 @@
-Zstandard (zstd) -- Rust wrapper (zstd-safe/zstd-sys, forked in
-external/zstd-rs) and the bundled Zstandard C library.
+Zstandard (zstd) -- Rust wrapper
 
 The Zstandard C library is dual-licensed under BSD-2-Clause and
 GPL-2.0; Webrogue uses it under the BSD-2-Clause terms reproduced

@@ -48,7 +48,7 @@ impl InternalRunCommand {
         let graphics_requirements = analyze(
             &wasm,
             vfs.config().vulkan_rendering_requirement().to_bool_option(),
-            true,
+            false,
         )?;
         let runtime =
             webrogue_wasmtime::Runtime::new(vfs, &self.persistent_dir, graphics_requirements)

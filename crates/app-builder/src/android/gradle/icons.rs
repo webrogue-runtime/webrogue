@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use webrogue_cli_goodies::step;
+use webrogue_cli_goodies::{SpinnerType, step};
 use webrogue_vfs::VFS;
 
 pub fn build(
@@ -10,7 +10,7 @@ pub fn build(
 ) -> anyhow::Result<webrogue_icons::IconsData> {
     let new_stamp = webrogue_icons::IconsData::from_vfs(vfs)?;
     if old_stamp != Some(&new_stamp) {
-        step("Generating icons".to_owned(), || {
+        step("Generating icons".to_owned(), SpinnerType::Resize, |_| {
             webrogue_icons::android::generate_icons(build_dir, &new_stamp)
         })?;
     }

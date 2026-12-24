@@ -131,7 +131,7 @@ impl ApplicationHandler for App {
 
         let (builder, proxy) = ProxiedWinitBuilder::new(event_loop_proxy.clone());
         self.proxies.lock().unwrap().push(proxy);
-        let gfx_system = builder.to_system(Some(true)).unwrap();
+        let gfx_system = builder.to_system(None).unwrap();
         if let Some(proxy) = self.proxies.lock().unwrap().last() {
             proxy.can_create_surfaces(event_loop, &mut self.window_registry);
         }

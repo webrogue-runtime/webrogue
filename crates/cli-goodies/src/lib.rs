@@ -1,113 +1,70 @@
-use crossterm::{
-    style::{ContentStyle, Stylize as _},
-    terminal::ClearType,
-};
-use std::{
-    io::{IsTerminal, Write, stderr, stdin, stdout},
-    sync::atomic::{AtomicBool, Ordering},
-};
+use schemars::JsonSchema;
+use serde::Serialize;
+use std::io::{Write as _, stderr};
 mod json_api;
 mod select;
-mod step;
+mod spinners;
+mod stepping;
+mod thread;
 
 pub use inquire;
 pub use json_api::{JsonApiResponse, enable_json_api, is_json_api_enabled};
 pub use select::select;
-pub use step::{step, step_async};
+pub use spinners::SpinnerType;
+pub use stepping::Step;
 
-use crate::json_api::MessageLevel;
+use crate::thread::Command;
 
 pub fn write_error(err: &str) {
-    if is_tty() {
-        let _ = crossterm::execute!(
-            stderr().lock(),
-            crossterm::style::PrintStyledContent(crossterm::style::StyledContent::new(
-                crossterm::style::ContentStyle::new().red(),
-                err,
-            )),
-            crossterm::cursor::MoveToNextLine(1)
-        );
-    } else {
-        eprintln!("{}", err);
-    }
+    Command::PrintRawError(err.to_owned()).dispatch();
 }
 pub fn error(message: &str) {
-    print_message(
-        "error",
-        message,
-        ContentStyle::new().red().bold(),
-        MessageLevel::Error,
-    );
+    Command::PrintMessage(MessageLevel::Error, message.to_owned()).dispatch();
 }
 pub fn warning(message: &str) {
-    print_message(
-        "warning",
-        message,
-        ContentStyle::new().yellow().bold(),
-        MessageLevel::Warning,
-    );
+    Command::PrintMessage(MessageLevel::Warning, message.to_owned()).dispatch();
 }
 pub fn note(message: &str) {
-    print_message(
-        "note",
-        message,
-        ContentStyle::new().cyan(),
-        MessageLevel::Note,
-    );
+    Command::PrintMessage(MessageLevel::Note, message.to_owned()).dispatch();
 }
 
-fn print_message(label: &str, message: &str, label_style: ContentStyle, level: MessageLevel) {
-    if crate::json_api::is_json_api_enabled() {
-        let response = crate::json_api::JsonApiResponse::Message {
-            level,
-            text: format!("{}: {}", label, message),
-        };
-        response.write();
-        return;
-    }
+pub fn step<T, E>(
+    message: String,
+    spinner: SpinnerType,
+    func: impl FnOnce(&Step) -> Result<T, E>,
+) -> Result<T, E> {
+    // let state = step_start(message);
+    let step = Step::new(message, spinner);
+    Command::StartStep(step.clone()).dispatch();
+    let result = func(&step);
+    Command::StopStep(step, result.is_ok()).dispatch();
+    result
+}
 
+pub async fn step_async<T, E, Fut: Future<Output = Result<T, E>>>(
+    message: String,
+    spinner: SpinnerType,
+    future: impl FnOnce(&Step) -> Fut,
+) -> Result<T, E> {
+    let step = Step::new(message, spinner);
+    Command::StartStep(step.clone()).dispatch();
+    let result = (future)(&step).await;
+    Command::StopStep(step, result.is_ok()).dispatch();
+    result
+}
+
+#[derive(Serialize, Debug, JsonSchema)]
+pub enum MessageLevel {
+    #[serde(rename = "note")]
+    Note,
+    #[serde(rename = "warning")]
+    Warning,
+    #[serde(rename = "error")]
+    Error,
+}
+
+pub(crate) fn write_raw_stderr(data: &str) {
     let mut stderr = stderr().lock();
-    if is_tty() {
-        let _ = crossterm::execute!(
-            stderr,
-            crossterm::terminal::Clear(ClearType::CurrentLine),
-            crossterm::cursor::MoveToColumn(0),
-            crossterm::style::PrintStyledContent(crossterm::style::StyledContent::new(
-                label_style,
-                label
-            )),
-            crossterm::style::Print(format!(": {}\n", message))
-        );
-    } else {
-        if step::is_step() && !step::is_dirty() {
-            let _ = writeln!(stderr);
-        }
-        let _ = writeln!(stderr, "{}: {}", label, message);
-    }
-    step::set_dirty();
-}
-
-pub fn disable_raw_mode() {
-    if !crate::json_api::is_json_api_enabled() {
-        let _ = crossterm::terminal::disable_raw_mode();
-    }
-}
-
-static IS_INITED: AtomicBool = AtomicBool::new(false);
-
-fn check_init() {
-    if IS_INITED.fetch_or(true, Ordering::SeqCst) {
-        return;
-    }
-    // TODO use update_hook when it is standardized
-    // https://github.com/rust-lang/rust/issues/92649
-    let old_handler = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |info| {
-        disable_raw_mode();
-        old_handler(info)
-    }));
-}
-
-pub fn is_tty() -> bool {
-    stdin().is_terminal() && stdout().is_terminal() && stderr().is_terminal()
+    let _ = stderr.write_all(data.as_bytes());
+    let _ = stderr.flush();
 }

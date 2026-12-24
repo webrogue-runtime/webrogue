@@ -29,8 +29,7 @@ jobs:
 
       - name: Submodules
         run: |
-          git submodule update --init --single-branch --depth=1 external/virglrenderer external/wasmtime external/zstd-rs external/wasi-gfx-runtime webrogue-sdk
-          git -C external/zstd-rs/ submodule update --init zstd-safe/zstd-sys/zstd
+          git submodule update --init --single-branch --depth=1 external/virglrenderer external/wasmtime external/wasi-gfx-runtime webrogue-sdk
 
       - name: Build AOT artifacts
         run: COMPONENTS=template LIBCS=${{ matrix.libc }} sh linux/build.sh
@@ -63,8 +62,7 @@ jobs:
 
       - name: Submodules
         run: |
-          git submodule update --init --single-branch --depth=1 external/virglrenderer external/wasmtime external/zstd-rs external/wasi-gfx-runtime
-          git -C external/zstd-rs/ submodule update --init zstd-safe/zstd-sys/zstd
+          git submodule update --init --single-branch --depth=1 external/virglrenderer external/wasmtime external/wasi-gfx-runtime
 
       - name: Setup Python
         run: python3 -m pip install requests
@@ -98,8 +96,7 @@ jobs:
 
       - name: Submodules
         run: |
-          git submodule update --init --single-branch --depth=1 external/virglrenderer external/wasmtime external/zstd-rs external/wasi-gfx-runtime webrogue-sdk
-          git -C external/zstd-rs/ submodule update --init zstd-safe/zstd-sys/zstd
+          git submodule update --init --single-branch --depth=1 external/virglrenderer external/wasmtime external/wasi-gfx-runtime webrogue-sdk
 
       - name: Install Rust toolchains
         run: |
@@ -127,8 +124,7 @@ jobs:
 
       - name: Submodules
         run: |
-          git submodule update --init --single-branch --depth=1 external/virglrenderer external/wasmtime external/zstd-rs external/wasi-gfx-runtime
-          git -C external/zstd-rs/ submodule update --init zstd-safe/zstd-sys/zstd
+          git submodule update --init --single-branch --depth=1 external/virglrenderer external/wasmtime external/wasi-gfx-runtime
 
       - name: Install Xcodegen
         run: brew install xcodegen

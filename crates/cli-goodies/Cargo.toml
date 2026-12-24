@@ -8,9 +8,10 @@ rust-version.workspace = true
 
 [dependencies]
 crossterm = { workspace = true }
-spinners = { workspace = true }
 inquire = { workspace = true }
 anyhow = { workspace = true }
 serde_json = { workspace = true }
 serde = { workspace = true }
 schemars = { workspace = true }
+lazy_static = { workspace = true }
+rand = { workspace = true, features = ["thread_rng"] }

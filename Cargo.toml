@@ -200,7 +200,6 @@ tracing-subscriber = "0.3"
 tracing = "0.1"
 inquire = "0.9"
 crossterm = "0.29"
-spinners = "4.2.0"
 headers = "0.4"
 axum-extra = { version = "0.12" }
 rustls = { version = "0.23", default-features = false }
@@ -272,5 +271,4 @@ opt-level = 3
 codegen-units = 1
 
 [patch.crates-io]
-zstd-safe = { path = "external/zstd-rs/zstd-safe" }
-zstd-sys = { path = "external/zstd-rs/zstd-safe/zstd-sys" }
+zstd-safe = { git = "https://github.com/gyscos/zstd-rs.git", rev = "a34b606a25a6aafaca1dcb7497a3bbec22486cde" }

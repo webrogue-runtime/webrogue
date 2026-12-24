@@ -3,6 +3,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use schemars::JsonSchema;
 use serde::Serialize;
 
+use crate::MessageLevel;
+
 static IS_ENABLED: AtomicBool = AtomicBool::new(false);
 
 pub fn enable_json_api() {
@@ -19,16 +21,6 @@ pub enum JsonApiResponse {
     Message { level: MessageLevel, text: String },
     #[serde(rename = "step")]
     Step { text: String },
-}
-
-#[derive(Serialize, Debug, JsonSchema)]
-pub enum MessageLevel {
-    #[serde(rename = "note")]
-    Note,
-    #[serde(rename = "warning")]
-    Warning,
-    #[serde(rename = "error")]
-    Error,
 }
 
 impl JsonApiResponse {

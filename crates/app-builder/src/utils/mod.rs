@@ -8,7 +8,7 @@ use std::{
 
 use webrogue_common::GraphicsRequirements;
 use webrogue_vfs::VFS;
-use webrogue_wasm_processing::analyze;
+use webrogue_wasm_processing::analyze_with_vulkan_requirement;
 
 pub fn copy_dir_recursive(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> std::io::Result<()> {
     std::fs::create_dir_all(&dst)?;
@@ -69,7 +69,7 @@ pub fn lock_build_dir(build_dir: Option<&Path>, prefix: &str) -> anyhow::Result<
 pub fn process_wasm(
     vfs: &VFS,
     vulkan_supported: bool,
-) -> anyhow::Result<(Vec<u8>, GraphicsRequirements)> {
+) -> anyhow::Result<(Vec<u8>, GraphicsRequirements, Option<bool>)> {
     let mut component = webrogue_object_compiler::extract_unprocessed_wasm(vfs)?;
 
     if !vfs.is_wrapp() {
@@ -90,10 +90,10 @@ pub fn process_wasm(
 
     let component = webrogue_wasm_processing::compose(component)?;
 
-    let graphics_requirements = analyze(
+    let (graphics_requirements, vulkan_requirement) = analyze_with_vulkan_requirement(
         &component,
         vfs.config().vulkan_rendering_requirement().to_bool_option(),
         vulkan_supported,
     )?;
-    Ok((component, graphics_requirements))
+    Ok((component, graphics_requirements, vulkan_requirement))
 }

@@ -2,7 +2,7 @@ use std::path::Path;
 
 use anyhow::Context as _;
 use webrogue_android_apk::{ApkConfig, ApkContents, Library, ResFile, SigningKey};
-use webrogue_cli_goodies::step;
+use webrogue_cli_goodies::{SpinnerType, step};
 use webrogue_object_compiler::{AotSymbol, compile_wrapp_to_object};
 use webrogue_vfs::{ArchiveOptions, ArchiveWasmAction, VFS};
 
@@ -30,9 +30,11 @@ pub fn build(
     let vfs = VFS::build_from_path(wrapp_path)?;
     let config = vfs.config().clone();
 
-    let (wasm, graphics_requirements) = step("Processing WASM code".to_owned(), || {
-        process_wasm(&vfs, true)
-    })?;
+    let (wasm, graphics_requirements, _) = step(
+        "Processing WASM code".to_owned(),
+        SpinnerType::WasmOpt,
+        |_| process_wasm(&vfs, true),
+    )?;
 
     let debug = matches!(signing, Signing::Debug);
     let mut package = config.android_app_id();
@@ -42,29 +44,37 @@ pub fn build(
     let version_code = config.android_version_code()?;
 
     let mut swrapp = tempfile::tempfile().context("failed to create a temporary WRAPP file")?;
-    step("Generating stripped WRAPP file".to_owned(), || {
-        webrogue_vfs::archive(
-            &vfs,
-            &mut swrapp,
-            ArchiveOptions {
-                wasm: ArchiveWasmAction::Omit,
-            },
-        )
-    })?;
+    step(
+        "Generating stripped WRAPP file".to_owned(),
+        SpinnerType::Wrapp,
+        |_| {
+            webrogue_vfs::archive(
+                &vfs,
+                &mut swrapp,
+                ArchiveOptions {
+                    wasm: ArchiveWasmAction::Omit,
+                },
+            )
+        },
+    )?;
 
     let icons_data = webrogue_icons::IconsData::from_vfs(&vfs)?;
-    let mut res_files = step("Generating Android icons".to_owned(), || {
-        Ok::<_, anyhow::Error>(
-            webrogue_icons::android::generate_icons_in_memory(&icons_data)?
-                .into_iter()
-                .map(|(directory, file_name, data)| ResFile {
-                    path: format!("res/{directory}/{file_name}"),
-                    data,
-                    deflated: false,
-                })
-                .collect::<Vec<_>>(),
-        )
-    })?;
+    let mut res_files = step(
+        "Generating Android icons".to_owned(),
+        SpinnerType::Resize,
+        |_| {
+            Ok::<_, anyhow::Error>(
+                webrogue_icons::android::generate_icons_in_memory(&icons_data)?
+                    .into_iter()
+                    .map(|(directory, file_name, data)| ResFile {
+                        path: format!("res/{directory}/{file_name}"),
+                        data,
+                        deflated: false,
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        },
+    )?;
     res_files.push(ResFile {
         path: "res/mipmap-anydpi-v26/ic_launcher.xml".to_owned(),
         data: webrogue_android_apk::adaptive_icon_xml(),
@@ -76,19 +86,25 @@ pub fn build(
         let artifacts_dir =
             AotArtifactType::Android(*arch, graphics_requirements.into()).dir_path()?;
 
-        let object_file = step(format!("Compiling AOT object for {}", arch.abi()), || {
-            compile_wrapp_to_object(
-                &wasm,
-                arch.target(),
-                cache.map(AsRef::as_ref),
-                true,
-                AotSymbol::Guest,
-            )
-        })?;
+        let object_file = step(
+            format!("Compiling AOT object for {}", arch.abi()),
+            SpinnerType::Compile,
+            |_| {
+                compile_wrapp_to_object(
+                    &wasm,
+                    arch.target(),
+                    cache.map(AsRef::as_ref),
+                    true,
+                    AotSymbol::Guest,
+                )
+            },
+        )?;
 
-        let aot_file = step(format!("Linking native library for {}", arch.abi()), || {
-            link_android(object_file, *arch)
-        })?;
+        let aot_file = step(
+            format!("Linking native library for {}", arch.abi()),
+            SpinnerType::Linking,
+            |_| link_android(object_file, *arch),
+        )?;
 
         libraries.push(Library {
             abi: arch.abi().to_owned(),
@@ -102,9 +118,11 @@ pub fn build(
             let path = webrogue_common::cli_dir(true)
                 .join("android")
                 .join("debug.p12");
-            step("Loading Android debug signing key".to_owned(), || {
-                SigningKey::load_or_generate_debug(&path)
-            })?
+            step(
+                "Loading Android debug signing key".to_owned(),
+                SpinnerType::Misc,
+                |_| SigningKey::load_or_generate_debug(&path),
+            )?
         }
         Signing::Release {
             keystore_path,
@@ -133,31 +151,35 @@ pub fn build(
         .truncate(true)
         .open(output)
         .with_context(|| format!("failed to create APK {}", output.display()))?;
-    step("Packing and signing APK".to_owned(), || {
-        webrogue_android_apk::build_signed_to(
-            &ApkConfig {
-                package,
-                version_code,
-                version_name: config.version.to_string(),
-                app_name: config.name.clone(),
-                debug,
-                min_sdk: 24,
-                target_sdk: 36,
-            },
-            ApkContents {
-                swrapp: swrapp.into(),
-                libraries,
-                res_files,
-                licenses: webrogue_licenses::aot_third_party_licenses(licenses_variant(Some(
-                    graphics_requirements.into(),
-                )))
-                .as_bytes()
-                .to_vec(),
-            },
-            &key,
-            &mut output_file,
-        )
-    })?;
+    step(
+        "Packing and signing APK".to_owned(),
+        SpinnerType::Misc,
+        |_| {
+            webrogue_android_apk::build_signed_to(
+                &ApkConfig {
+                    package,
+                    version_code,
+                    version_name: config.version.to_string(),
+                    app_name: config.name.clone(),
+                    debug,
+                    min_sdk: 24,
+                    target_sdk: 36,
+                },
+                ApkContents {
+                    swrapp: swrapp.into(),
+                    libraries,
+                    res_files,
+                    licenses: webrogue_licenses::aot_third_party_licenses(licenses_variant(Some(
+                        graphics_requirements.into(),
+                    )))
+                    .as_bytes()
+                    .to_vec(),
+                },
+                &key,
+                &mut output_file,
+            )
+        },
+    )?;
 
     crate::write_third_party_licenses_for_variant(
         licenses_variant(Some(graphics_requirements.into())),
