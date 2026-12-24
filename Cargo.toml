@@ -143,7 +143,8 @@ wasm-encoder = { version = "0.258", default-features = false, features = ["std",
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0" }
 anyhow = { version = "1" }
-zstd-safe = { version = "^8.4.0", default-features = false }
+zstd-safe = { version = "^8.5.0", default-features = false }
+ruzstd = { version = "0.9", default-features = false }
 cc = { version = "1" }
 tokio = { version = "1" }
 bytes = { version = "1.12" }
@@ -269,6 +270,3 @@ codegen-units = 1
 [profile.dev.package.wasmtime-internal-cranelift]
 opt-level = 3
 codegen-units = 1
-
-[patch.crates-io]
-zstd-safe = { git = "https://github.com/gyscos/zstd-rs.git", rev = "a34b606a25a6aafaca1dcb7497a3bbec22486cde" }

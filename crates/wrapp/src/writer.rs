@@ -1,98 +1,62 @@
 use std::{
+    cmp::min,
     collections::BTreeMap,
     io::{Read, Write},
 };
 
-use zstd_safe::seekable::SeekableCStream;
+use crate::{FOOTER_SIZE, FRAME_SIZE, HEADER_SIZE, MAGIC, VERSION};
 
-pub struct WRAPPWriter<W: Write> {
+const COMPRESSION_LEVEL: i32 = 5;
+
+pub trait WRAPPFileProvider {
+    fn visit_files(
+        &self,
+        visitor: &mut dyn FnMut(&str, &mut dyn Read) -> anyhow::Result<()>,
+    ) -> anyhow::Result<()>;
+}
+
+struct FrameEntry {
+    compressed_offset: u64,
+    compressed_size: u64,
+    decompressed_size: u64,
+}
+
+struct FrameStreamWriter<W: Write> {
     writer: W,
-    cstream: SeekableCStream,
-    file_index: BTreeMap<String, (u64, u64)>, // <path, (offset, size)>
-    current_offset: u64,
-    finalized: bool,
-    write_buffer: Vec<u8>,
+    cctx: zstd_safe::CCtx<'static>,
+    frames: Vec<FrameEntry>,
+    buffer: Vec<u8>,
+    compressed_size: u64,
+    logical_size: u64,
 }
 
-const DEFAULT_FRAME_SIZE: usize = 256 * 1024;
-const FLUSH_THRESHOLD: usize = 1024 * 1024;
-
-impl<W: Write> WRAPPWriter<W> {
-    pub fn new(mut writer: W) -> anyhow::Result<Self> {
-        writer.write_all(b"WRAPP\0")?;
-        let file_index = BTreeMap::new();
-        let mut cstream = SeekableCStream::create();
-        cstream.init(5, true, DEFAULT_FRAME_SIZE as u32).unwrap();
-        let write_buffer = Vec::new();
-        Ok(Self {
+impl<W: Write> FrameStreamWriter<W> {
+    fn new(writer: W) -> Self {
+        Self {
             writer,
-            cstream,
-            file_index,
-            current_offset: 0,
-            finalized: false,
-            write_buffer,
-        })
+            cctx: zstd_safe::CCtx::default(),
+            frames: Vec::new(),
+            buffer: Vec::with_capacity(FRAME_SIZE),
+            compressed_size: 0,
+            logical_size: 0,
+        }
     }
 
-    pub fn add_file(&mut self, path: &str, mut file: impl Read) -> anyhow::Result<()> {
-        anyhow::ensure!(!self.file_index.contains_key(path));
-
-        let mut read_buffer = [0u8; 4096];
-        let offset = self.current_offset;
-        let mut file_size = 0;
-        loop {
-            let len = file.read(&mut read_buffer)?;
-            if len == 0 {
-                break;
-            }
-            self.write(&read_buffer[..len])?;
-            file_size += len as u64;
-        }
-        self.file_index
-            .insert(path.to_string(), (offset, file_size));
-        Ok(())
+    fn logical_size(&self) -> u64 {
+        self.logical_size
     }
 
-    pub fn finalize(mut self) -> anyhow::Result<()> {
-        debug_assert!(!self.finalized);
-        {
-            let index_table_offset = self.current_offset;
-            let mut index_table_count = 0;
-            for (path, (offset, size)) in self.file_index.clone() {
-                self.write_u64(offset)?;
-                self.write_u64(size)?;
-                let path_bytes = path.as_bytes();
-                self.write_u64(path_bytes.len() as u64)?;
-                self.write(path_bytes)?;
-                index_table_count += 1;
-            }
-            self.write_u64(index_table_offset)?;
-            self.write_u64(index_table_count)?;
-        }
-        self.flush()?;
-        {
-            let mut out_buffer = vec![0u8; DEFAULT_FRAME_SIZE];
-            loop {
-                let mut zstd_output_buf = zstd_safe::OutBuffer::around(&mut out_buffer);
-                let result = self.cstream.end_stream(&mut zstd_output_buf).unwrap();
-                self.writer.write_all(zstd_output_buf.as_slice())?;
-                if result == 0 {
-                    break;
-                }
+    fn write(&mut self, mut data: &[u8]) -> anyhow::Result<()> {
+        while !data.is_empty() {
+            let remaining = FRAME_SIZE - self.buffer.len();
+            let take = min(remaining, data.len());
+            self.buffer.extend_from_slice(&data[..take]);
+            data = &data[take..];
+            self.logical_size += take as u64;
+            if self.buffer.len() == FRAME_SIZE {
+                self.flush_frame()?;
             }
         }
-        self.finalized = true;
-        Ok(())
-    }
-}
-
-impl<W: Write> WRAPPWriter<W> {
-    fn write(&mut self, data: &[u8]) -> anyhow::Result<()> {
-        self.write_buffer.extend_from_slice(data);
-        if self.write_buffer.len() > FLUSH_THRESHOLD {
-            self.flush()?;
-        }
-        self.current_offset += data.len() as u64;
         Ok(())
     }
 
@@ -100,26 +64,94 @@ impl<W: Write> WRAPPWriter<W> {
         self.write(&num.to_le_bytes())
     }
 
-    fn flush(&mut self) -> anyhow::Result<()> {
-        debug_assert!(!self.finalized);
-        let mut zstd_input_buf = zstd_safe::InBuffer::around(&self.write_buffer);
-        let mut out_buffer = vec![0u8; DEFAULT_FRAME_SIZE];
-        while zstd_input_buf.pos() < zstd_input_buf.src.len() {
-            let mut zstd_output_buf = zstd_safe::OutBuffer::around(&mut out_buffer);
-            self.cstream
-                .compress_stream(&mut zstd_output_buf, &mut zstd_input_buf)
-                .unwrap();
-            self.writer.write_all(zstd_output_buf.as_slice())?;
+    fn flush_frame(&mut self) -> anyhow::Result<()> {
+        if self.buffer.is_empty() {
+            return Ok(());
         }
-        self.write_buffer.clear();
+
+        let mut compressed = Vec::with_capacity(zstd_safe::compress_bound(self.buffer.len()));
+        let compressed_size = self
+            .cctx
+            .compress(&mut compressed, &self.buffer, COMPRESSION_LEVEL)
+            .map_err(|code| {
+                anyhow::anyhow!(
+                    "zstd compression failed: {}",
+                    zstd_safe::get_error_name(code)
+                )
+            })?;
+        compressed.truncate(compressed_size);
+
+        let compressed_offset = self.compressed_size;
+        let compressed_size = compressed.len() as u64;
+        let decompressed_size = self.buffer.len() as u64;
+
+        self.writer.write_all(&compressed)?;
+        self.frames.push(FrameEntry {
+            compressed_offset,
+            compressed_size,
+            decompressed_size,
+        });
+        self.compressed_size += compressed_size;
+        self.buffer.clear();
+
         Ok(())
+    }
+
+    fn finish(mut self) -> anyhow::Result<(W, Vec<FrameEntry>, u64)> {
+        self.flush_frame()?;
+        Ok((self.writer, self.frames, self.compressed_size))
     }
 }
 
-impl<W: Write> Drop for WRAPPWriter<W> {
-    fn drop(&mut self) {
-        if !self.finalized {
-            eprintln!("WRAPPWriter is dropped without proper finalization")
+pub fn write_wrapp<W: Write>(mut writer: W, files: &impl WRAPPFileProvider) -> anyhow::Result<()> {
+    writer.write_all(MAGIC)?;
+    writer.write_all(&VERSION.to_le_bytes())?;
+
+    let mut stream = FrameStreamWriter::new(writer);
+    let mut file_index = BTreeMap::new();
+
+    files.visit_files(&mut |path, file| {
+        anyhow::ensure!(!file_index.contains_key(path));
+
+        let mut read_buffer = [0u8; 4096];
+        let offset = stream.logical_size();
+        let mut file_size = 0u64;
+        loop {
+            let len = file.read(&mut read_buffer)?;
+            if len == 0 {
+                break;
+            }
+            stream.write(&read_buffer[..len])?;
+            file_size += len as u64;
         }
+        file_index.insert(path.to_string(), (offset, file_size));
+        Ok(())
+    })?;
+
+    let index_table_offset = stream.logical_size();
+    let mut index_table_count = 0u64;
+    for (path, (offset, size)) in &file_index {
+        stream.write_u64(*offset)?;
+        stream.write_u64(*size)?;
+        let path_bytes = path.as_bytes();
+        stream.write_u64(path_bytes.len() as u64)?;
+        stream.write(path_bytes)?;
+        index_table_count += 1;
     }
+    stream.write_u64(index_table_offset)?;
+    stream.write_u64(index_table_count)?;
+
+    let (mut writer, frames, data_size) = stream.finish()?;
+
+    for frame in &frames {
+        writer.write_all(&frame.compressed_offset.to_le_bytes())?;
+        writer.write_all(&frame.compressed_size.to_le_bytes())?;
+        writer.write_all(&frame.decompressed_size.to_le_bytes())?;
+    }
+
+    writer.write_all(&data_size.to_le_bytes())?;
+    writer.write_all(&(frames.len() as u64).to_le_bytes())?;
+    debug_assert_eq!(2 * std::mem::size_of::<u64>() as u64, FOOTER_SIZE);
+
+    Ok(())
 }
