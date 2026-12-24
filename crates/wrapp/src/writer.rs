@@ -4,7 +4,7 @@ use std::{
     io::{Read, Write},
 };
 
-use crate::{FOOTER_SIZE, FRAME_SIZE, HEADER_SIZE, MAGIC, VERSION};
+use crate::{FOOTER_SIZE, FRAME_SIZE, MAGIC, VERSION};
 
 const COMPRESSION_LEVEL: i32 = 5;
 
