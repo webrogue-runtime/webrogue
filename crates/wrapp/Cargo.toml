@@ -7,10 +7,10 @@ edition.workspace = true
 rust-version.workspace = true
 
 [features]
-write = []
+write = ["dep:zstd-safe"]
 
 [dependencies]
 anyhow = { workspace = true }
-zstd-safe = { workspace = true, features = ["seekable", "std"] }
+ruzstd = { workspace = true }
+zstd-safe = { workspace = true, optional = true, features = ["std"] }
 webrogue-common = { workspace = true }
-#image = { workspace = true, optional = true, default-features = false, features = ["png", "rayon"] }
