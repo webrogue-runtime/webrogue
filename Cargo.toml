@@ -63,7 +63,6 @@ webrogue-vfs = { workspace = true, features = ["archive"] }
 version = "0.3.1"
 authors = ["Artem Borovik"]
 license = "Apache-2.0 WITH LLVM-exception"
-repository = "https://github.com/webrogue-runtime/webrogue"
 edition = "2024"
 rust-version = "1.99"
 
@@ -79,10 +78,6 @@ members = [
   "apple/runtime/macos/rust", 
 
   "web",
-
-  # Remove once wasi-gfx-runtime supports Wasmtime 52
-  "external/wasi-gfx-runtime/crates/shared",
-  "external/wasi-gfx-runtime/crates/wasi-webgpu-wasmtime",
 ]
 exclude = [
   "vfs-adapter",
@@ -120,17 +115,15 @@ webrogue-wasm-processing = { path = "crates/wasm-processing" }
 webrogue-android-apk = { path = "crates/android-apk" }
 
 # Wasmtime crates
-wasmtime = { path = "external/wasmtime/crates/wasmtime", default-features = false }
-wasmtime-environ = { path = "external/wasmtime/crates/environ", default-features = false }
-wasmtime-wasi = { path = "external/wasmtime/crates/wasi", default-features = false }
-wasmtime-internal-debugger = { path = "external/wasmtime/crates/debugger", default-features = false }
-wasmtime-internal-gdbstub-component-artifact = { path = "external/wasmtime/crates/gdbstub-component/artifact" }
+wasmtime = { version = "52", default-features = false }
+wasmtime-environ = { version = "52", default-features = false }
+wasmtime-wasi = { version = "52", default-features = false }
+wasmtime-internal-debugger = { version = "52", default-features = false }
 
 # wasi-gfx-related crates
-shared = { path = "external/wasi-gfx-runtime/crates/shared", package = "wasi-gfx-runtime-shared" }
 wasi-webgpu-wasmtime = { path = "external/wasi-gfx-runtime/crates/wasi-webgpu-wasmtime" }
-wgpu-core = "30"
-wgpu-types = "30"
+wgpu-core = "31"
+wgpu-types = "31"
 
 # other crates
 image = { version = "0.25", default-features = false }
@@ -184,7 +177,6 @@ tokio-tungstenite = { version = "0.30" }
 futures-util = { version = "0.3" }
 blake3 = { version = "1" }
 async-trait = { version = "0.1.89" }
-async-broadcast = "0.7"
 rand = { version = "0.10", default-features = false }
 softbuffer = "0.4.8"
 ico = "0.6.0"

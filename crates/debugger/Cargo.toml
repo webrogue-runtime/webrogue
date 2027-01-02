@@ -10,7 +10,6 @@ rust-version.workspace = true
 anyhow = { workspace = true }
 bytes = { workspace = true }
 wasmtime-internal-debugger = { workspace = true }
-wasmtime-internal-gdbstub-component-artifact = { workspace = true }
 wasmtime = { workspace = true, default-features = false, features = ["anyhow", "cranelift", "component-model"] }
 wasmtime-wasi = { workspace = true, default-features = false, features = ["p2"] } # wasmtime-internal-debugger needs p2, but is too shy to ask
 tokio = { workspace = true, features = ["io-util", "macros", "net", "rt", "sync", "time"] }

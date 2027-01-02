@@ -21,6 +21,8 @@ use crate::connection::BoxedConnectionFactory;
 pub mod connection;
 mod wasi_sockets;
 
+include!(concat!(env!("OUT_DIR"), "/gen.rs"));
+
 pub(crate) struct DebuggerHost {
     pub(crate) wasi: WasiCtx,
     pub(crate) table: ResourceTable,
@@ -105,12 +107,9 @@ where
         .map_err(anyhow::Error::from)
         .context("failed to create debugger engine")?;
 
-    let component = Component::from_binary(
-        &debugger_engine,
-        wasmtime_internal_gdbstub_component_artifact::gdbstub()?,
-    )
-    .map_err(anyhow::Error::from)
-    .context("failed to compile built-in gdbstub component")?;
+    let component = Component::from_binary(&debugger_engine, GDBSTUB_COMPONENT)
+        .map_err(anyhow::Error::from)
+        .context("failed to compile built-in gdbstub component")?;
 
     let mut linker = Linker::<DebuggerHost>::new(&debugger_engine);
 

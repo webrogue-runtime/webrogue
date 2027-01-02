@@ -2,7 +2,7 @@ use wasmtime::component::ResourceTable;
 use wasmtime_wasi::{WasiCtx, WasiCtxView, WasiView};
 #[cfg(feature = "webgpu")]
 use webrogue_gfx::webgpu::{
-    Global as WGPUGlobal, WasiWebGpuCtx, WasiWebGpuCtxView, WasiWebGpuOptions,
+    Instance as WGPUInstance, WasiWebGpuCtx, WasiWebGpuCtxView, WasiWebGpuOptions,
 };
 #[cfg(feature = "gfx")]
 use webrogue_gfx::{GFXCtxView, GFXView};
@@ -18,7 +18,7 @@ pub struct State {
     pub vfs: VFS,
     pub wasi_clocks: WasiClocks,
     #[cfg(feature = "webgpu")]
-    pub webgpu_instance: Option<std::sync::Arc<WGPUGlobal>>,
+    pub webgpu_instance: Option<std::sync::Arc<WGPUInstance>>,
     #[cfg(feature = "webgpu")]
     pub webgpu_options: Option<WasiWebGpuOptions>,
     #[cfg(feature = "webgpu")]
