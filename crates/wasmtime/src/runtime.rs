@@ -14,7 +14,7 @@ use wasmtime_wasi::p3::bindings::Command;
 use webrogue_common::GraphicsRequirements;
 #[cfg(feature = "webgpu")]
 use webrogue_gfx::webgpu::{
-    Global as WGPUGlobal, InstanceDescriptor as WGPUInstanceDescriptor, WasiWebGpuOptions,
+    Instance as WGPUInstance, InstanceDescriptor as WGPUInstanceDescriptor, WasiWebGpuOptions,
 };
 use webrogue_vfs::VFS;
 
@@ -173,20 +173,18 @@ async fn run_component(
     #[cfg(feature = "webgpu")]
     let (webgpu_instance, webgpu_options, webgpu_poll_notifier) =
         if runtime.graphics_requirements.webgpu {
-            let webgpu_instance = std::sync::Arc::new(WGPUGlobal::new(
+            let webgpu_instance = WGPUInstance::new(
                 "webrogue",
                 WGPUInstanceDescriptor::new_without_display_handle_from_env(),
                 None,
-            ));
+            );
             (
                 Some(webgpu_instance.clone()),
                 Some(WasiWebGpuOptions::default()),
                 Some(
                     webrogue_gfx::webgpu::spawn_poll_devices_thread(
                         webgpu_instance,
-                        webrogue_gfx::webgpu::PollDevicesConfig {
-                            interval: std::time::Duration::from_nanos(10000),
-                        },
+                        webrogue_gfx::webgpu::PollDevicesConfig::balanced(),
                     )?
                     .0,
                 ),

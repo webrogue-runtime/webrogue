@@ -63,6 +63,6 @@ pub mod webgpu {
         MpscPollNotifier, PollDevicesConfig, WasiWebGpuCtx, WasiWebGpuCtxView, WasiWebGpuOptions,
         spawn_poll_devices_thread,
     };
-    pub use wgpu_core::global::Global;
+    pub use wgpu_core::instance::Instance;
     pub use wgpu_types::InstanceDescriptor;
 }
